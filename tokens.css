@@ -1,0 +1,165 @@
+/* 지하 수정 캐기 — 해 질 녘 마법 학교 안뜰과 그 아래 지하 여덟 층, 양피지색 화면 */
+
+:root {
+  --paper:       #F3EAD5;
+  --paper-warm:  #FBF6EA;
+  --paper-dark:  #E6D8B6;
+  --hairline:    #CDBB92;
+
+  --ink:         #22203E;
+  --ink-soft:    #413C62;
+  --ink-mute:    #5E587B;
+
+  --accent:      #3D3688;
+  --accent-ink:  #FFF9EA;
+  --good:        #1E7A47;
+  --danger:      #B5342C;
+  --coin:        #D9A43A;
+  --label-bg:    #22203E;
+  --label-ink:   #FFF9EA;
+
+  /* 픽셀 아트 장면: 해 질 녘 마법 학교 안뜰 */
+  --outline:      #2A2340;
+  --white:        #FFFBEF;
+  --sparkle:      #FFF7D1;
+  --shadow:       rgba(30, 24, 52, 0.28);
+  --sky:          #262452;
+  --sky-mid:      #3B3470;
+  --sky-low:      #6B4D84;
+  --star:         #FFE7A3;
+  --moon:         #FFF1C9;
+  --stone:        #8D86A8;
+  --stone-dark:   #6C6589;
+  --stone-light:  #ADA6C6;
+  --stone-deep:   #4C4566;
+  --roof:         #3E3560;
+  --banner:       #3A3A86;
+  --gold:         #E8B84A;
+  --gold-dark:    #B5832B;
+  --lantern:      #FFC95A;
+  --glow:         rgba(255, 201, 90, 0.22);
+  --cobble:       #7B7394;
+  --cobble-dark:  #5E5777;
+  --cobble-light: #968EAE;
+  --walk:         #C9BCA4;
+  --walk-line:    #A89A82;
+  --moss:         #8CA46C;
+  --lawn:         #44614F;
+  --lawn-dark:    #36503F;
+  --lawn-light:   #5C7C63;
+  --flower:       #F3E1A0;
+  --hedge:        #3F6B45;
+  --hedge-dark:   #2E5236;
+  --hedge-light:  #5E8C5A;
+  --wood:         #9A6A45;
+  --wood-dark:    #6B4830;
+  --wood-light:   #C08B5C;
+  --iron:         #45405C;
+  --iron-light:   #6D6789;
+  --brew:         #9FE7B4;
+  --brew-dark:    #5FBF8A;
+  --book-1:       #8A4256;
+  --book-2:       #3F5D8A;
+  --book-3:       #6F7A3E;
+  --page:         #F2E6C6;
+  --orb:          #9ADFF0;
+  --orb-dark:     #4F9FC0;
+  --puff:         #B8B3C7;
+  --puff-dark:    #8C86A0;
+
+  /* 학생 */
+  --skin:        #FFD9B4;
+  --blush:       #F59F94;
+  --mouth:       #B5525A;
+  --hair:        #5A3A2C;
+  --hair-light:  #7A5240;
+  --robe:        #36314F;
+  --robe-light:  #4E4870;
+  --shoe:        #5A4536;
+  --owl:         #A07A52;
+  --owl-light:   #EBD8B2;
+  --cloak:       #3D3B7D;
+
+  /* 학생 색 1~6: 목도리·옷단·모자 띠 (주인공은 4번 파랑 고깔모자, 가게를 지키는 친구들은 다른 장식) */
+  --trim-1: #F25C54;
+  --trim-2: #F7A02D;
+  --trim-3: #34C48E;
+  --trim-4: #42A0F5;
+  --trim-5: #A764F2;
+  --trim-6: #F473B9;
+
+  /* 게임 화면 머리띠 */
+  --hud-bg:       #1E1B38;
+  --hud-line:     #3A3566;
+  --hud-ink:      #FFF6E2;
+  --hud-mute:     #C9C2E6;
+  --bar-track:    #34305A;
+  --bar-light:    #FFC95A;
+  --bar-health:   #F2727C;
+  --bar-bag:      #6FD6C4;
+  --bar-low:      #FF8A4C;
+  --pad-bg:       rgba(30, 27, 56, 0.75);
+  --pad-edge:     rgba(255, 246, 226, 0.45);
+  --pad-ink:      #FFF6E2;
+  --pad-down:     rgba(255, 201, 90, 0.55);
+
+  /* 지하: 어둠, 숨은 칸, 바깥 벽 */
+  --night:        #0B0A16;
+  --unseen:       #06050C;
+  --bedrock:      #23213A;
+  --bedrock-dark: #16152A;
+  --bedrock-light:#3A3858;
+  --vault-wall:   #2B2752;
+  --vault-trim:   #E8B84A;
+  --ladder:       #C08B5C;
+  --ladder-dark:  #6B4830;
+  --water:        #4B8FD6;
+  --water-light:  #9FD0FF;
+  --gas:          #9BCB5A;
+  --gas-light:    #D8F59A;
+  --boulder:      #8A8296;
+  --boulder-dark: #5B5468;
+  --boulder-light:#B3ABC0;
+  --pop:          #FFF3C4;
+  --pop-edge:     #2A2340;
+
+  /* 층마다 흙(a) · 굳은 흙(b) · 밝은 점(c) · 장식(d) · 판 굴의 벽(e) */
+  --l0-a: #8A6A4E; --l0-b: #6E5039; --l0-c: #A88565; --l0-d: #9C4F3C; --l0-e: #3B2B22;
+  --l1-a: #6B5236; --l1-b: #4F3B27; --l1-c: #8C6E4A; --l1-d: #C79A62; --l1-e: #2E2318;
+  --l2-a: #7B7C8E; --l2-b: #5D5E72; --l2-c: #9C9DB0; --l2-d: #464759; --l2-e: #26263A;
+  --l3-a: #66588C; --l3-b: #4C4170; --l3-c: #8577B0; --l3-d: #C9B8FF; --l3-e: #221C3A;
+  --l4-a: #74624F; --l4-b: #57473A; --l4-c: #937D64; --l4-d: #B98B55; --l4-e: #2A211C;
+  --l5-a: #3E6670; --l5-b: #2D4C55; --l5-c: #5A8893; --l5-d: #7DF0D0; --l5-e: #13252B;
+  --l6-a: #5A3634; --l6-b: #412525; --l6-c: #7A4B45; --l6-d: #FF8A3D; --l6-e: #1E0F10;
+  --l7-a: #3D386A; --l7-b: #2C2852; --l7-c: #575290; --l7-d: #E8B84A; --l7-e: #141228;
+
+  /* 수정 열 가지: 본색 · 어두운 색 · 밝은 색 */
+  --ore-0: #D8F07A; --ore-0d: #8FA53A; --ore-0l: #F6FFD0;
+  --ore-1: #F4F0E6; --ore-1d: #A8A296; --ore-1l: #FFFFFF;
+  --ore-2: #F2A33A; --ore-2d: #A8621A; --ore-2l: #FFD999;
+  --ore-3: #4FD08A; --ore-3d: #23855A; --ore-3l: #B8F5D2;
+  --ore-4: #6A6FF0; --ore-4d: #3A3CA8; --ore-4l: #B7BAFF;
+  --ore-5: #A8D8FF; --ore-5d: #5E8FC2; --ore-5l: #EAF6FF;
+  --ore-6: #3CD3D8; --ore-6d: #1C878C; --ore-6l: #B6FBFC;
+  --ore-7: #FF9EDF; --ore-7d: #C2559E; --ore-7l: #FFE0F5;
+  --ore-8: #FF4F60; --ore-8d: #A8202E; --ore-8l: #FFB3BA;
+  --ore-9: #FFB347; --ore-9d: #D9531E; --ore-9l: #FFF6D6;
+
+  --font-display: "IBM Plex Sans KR", "Pretendard", sans-serif;
+  --font-body:    "IBM Plex Sans KR", "Pretendard", sans-serif;
+  --font-num:     "IBM Plex Sans KR", "Pretendard", sans-serif;
+
+  /* 게임 허브 목록(hub.js) — 이 게임 색을 가리키는 --hub-* 변수, 새 색은 두지 않는다 */
+  --hub-backdrop:    color-mix(in srgb, var(--ink) 40%, transparent);
+  --hub-surface:     var(--paper-warm);
+  --hub-surface-alt: var(--paper);
+  --hub-text:        var(--ink);
+  --hub-text-mute:   var(--ink-mute);
+  --hub-line:        var(--hairline);
+  --hub-accent:      var(--accent);
+  --hub-accent-text: var(--accent-ink);
+  --hub-button-bg:   var(--paper);
+  --hub-button-text: var(--ink);
+  --hub-radius:      12px;
+  --hub-font:        var(--font-body);
+}
