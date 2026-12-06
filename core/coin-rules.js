@@ -16,6 +16,23 @@
   const MULT = { 1: 0.5, 2: 0.75, 3: 1, 4: 1.5, 5: 2 };
   const sized = bases => d => Math.max(1, Math.round(num(bases, d.size, 'size') * num(MULT, d.difficulty, 'difficulty')));
 
+  // sports: score thresholds (highest first) per sport; golf compares total strokes with par instead
+  const SPORT_TIERS = {
+    kick: [[1500, 8], [1100, 6], [800, 5], [500, 3], [250, 2]],
+    hoop: [[180, 8], [120, 6], [75, 5], [35, 3], [15, 2]],
+    bat: [[1100, 8], [800, 6], [550, 5], [300, 3], [120, 2]],
+  };
+  function sportsReward(d) {
+    if (d.sport === 'golf') {
+      if (!Number.isFinite(d.score) || !Number.isFinite(d.par)) throw new Error('bad golf result');
+      return d.score <= d.par ? 8 : d.score <= d.par + 5 ? 5 : 2;
+    }
+    const tiers = pick(SPORT_TIERS, d.sport, 'sport');
+    const score = count(d.score);
+    for (const [min, coins] of tiers) if (score >= min) return coins;
+    return 1;
+  }
+
   const REWARDS = {
     sudoku: sized({ 4: 2, 6: 5, 9: 10, 16: 25 }),
     nonogram: sized({ 5: 3, 10: 10, 15: 20, 20: 30 }),
@@ -25,6 +42,10 @@
     pixelclear: d => (d.won === true ? 3 : 0),
     colorstop: d => (d.won === true ? 3 : 0),
     yarnpull: d => (d.won === true ? 3 : 0),
+    mergedrop: d => Math.min(20, Math.floor(count(d.score) / 100)),
+    merge2048: d => Math.min(20, Math.floor(count(d.score) / 500)),
+    solitaire: d => num({ 1: 10, 3: 15 }, d.draw, 'draw'),
+    sports: sportsReward,
     digdeep: d => (d.kind === 'layer' ? 3 : d.kind === 'ending' ? 20 : 0),
   };
 
@@ -37,6 +58,10 @@
     pixelclear: { tray: () => 20, undo: () => 10 },
     colorstop: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
     yarnpull: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
+    mergedrop: { shake: () => 15, clear: () => 25 },
+    merge2048: { undo: () => 10, clear: () => 25 },
+    solitaire: { hint: () => 5, rescue: () => 30 },
+    sports: { golf: () => 15, kick: () => 15, hoop: () => 15, bat: () => 15 },
     digdeep: { owl: () => 15, light: () => 10 },
   };
 
