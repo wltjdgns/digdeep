@@ -216,8 +216,9 @@
       s.face = left ? 'left' : 'right';
       if (supported || up) {
         if (passable(s, s.x + dx, s.y)) { start(s, 'walk', WALK, s.x + dx, s.y); return; }
-        if (tryDig(s, s.x + dx, s.y)) return;
-        if (!supported) start(s, 'hover', 1);
+        // digging sideways needs footing: in the air the student only moves or hovers
+        if (!supported) { start(s, 'hover', 1); return; }
+        tryDig(s, s.x + dx, s.y);
         return;
       }
     }

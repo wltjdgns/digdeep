@@ -296,9 +296,13 @@ function DigCanvas({ apiRef, width, height }) {
   React.useEffect(() => {
     const canvas = ref.current, ctx = canvas.getContext('2d');
     const T = DT_sprites(), strip = DT_strip();
-    const css = getComputedStyle(document.documentElement);
-    T.font = css.getPropertyValue('--font-body').trim() || 'sans-serif';
-    T.C.hurt = css.getPropertyValue('--danger').trim();
+    const readCss = () => {
+      const css = getComputedStyle(document.documentElement);
+      T.font = css.getPropertyValue('--font-body').trim() || 'sans-serif';
+      T.C.hurt = css.getPropertyValue('--danger').trim();
+    };
+    readCss();
+    window.addEventListener('jikeho-theme', readCss);
     const m = DC_model();
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let L = null, key = '', cam = { cx: 0, cy: 0 }, sum = 0, n = 0;
@@ -343,7 +347,7 @@ function DigCanvas({ apiRef, width, height }) {
       },
       scale: () => (L ? { k: L.k, vw: L.vw, vh: L.vh } : null),
     };
-    return () => { apiRef.current = null; };
+    return () => { apiRef.current = null; window.removeEventListener('jikeho-theme', readCss); };
   }, []);
   return <canvas ref={ref} data-dig-canvas aria-label="지하 굴" style={{ display: 'block', width, height, imageRendering: 'pixelated', touchAction: 'none' }} />;
 }
