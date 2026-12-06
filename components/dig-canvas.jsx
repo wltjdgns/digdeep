@@ -385,4 +385,32 @@ function DigPreview({ height = 120 }) {
   return <canvas ref={ref} data-preview aria-label="학교 안뜰" style={{ display: 'block', maxWidth: '100%', borderRadius: 8, imageRendering: 'pixelated' }} />;
 }
 
-Object.assign(window, { DigCanvas, DigPreview, DC_layout, DC_studentPos, DC_HERO, DC_RESCUE_MS });
+// the how-to picture: standing on dug ground, digging sideways toward a crystal, a ladder behind
+function DigHowTo({ height = 96 }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const canvas = ref.current, T = DT_sprites(), L0 = T.layers[0], P = T.S.students[DC_HERO];
+    const dpr = window.devicePixelRatio || 1, aw = 4 * 16, ah = 3 * 16;
+    const k = Math.max(1, Math.floor((height * dpr) / ah));
+    canvas.width = aw * k;
+    canvas.height = ah * k;
+    canvas.style.width = (aw * k) / dpr + 'px';
+    canvas.style.height = (ah * k) / dpr + 'px';
+    const x = canvas.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.setTransform(k, 0, 0, k, 0, 0);
+    const open = (c, r) => (c === 0 && r < 2) || (c === 1 && r === 1);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) {
+      const v = PX_hash(c, r) % 3;
+      x.drawImage(open(c, r) ? L0.cave[v] : L0.soft[v], c * 16, r * 16);
+      if (c === 0 && r < 2) x.drawImage(T.ladder, 0, r * 16);
+    }
+    x.drawImage(T.ores[1].img, 32, 16);
+    x.drawImage(T.S.furniture.wallLantern, 29, 22);
+    x.drawImage(P.walk.right[1], 17, 14);
+    x.drawImage(T.pick.right[0], 27, 18);
+  }, [height]);
+  return <canvas ref={ref} data-howto-picture aria-hidden="true" style={{ display: 'block', flexShrink: 0, borderRadius: 8, imageRendering: 'pixelated' }} />;
+}
+
+Object.assign(window, { DigCanvas, DigPreview, DigHowTo, DC_layout, DC_studentPos, DC_HERO, DC_RESCUE_MS });

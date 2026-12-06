@@ -81,8 +81,8 @@ const claimDailyCoins = () => coinStatus(Coins.claimDaily());
 function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 8 }}>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>지하 수정 캐기</h1>
-      <p style={{ ...MS_note, marginTop: 6 }}>중간 광고 없이 한 판</p>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>광부 시뮬레이터</h1>
+      <p style={{ ...MS_note, marginTop: 6 }}>등불이 꺼지기 전에 캐고 올라와요</p>
     </div>
   );
 }
@@ -142,12 +142,6 @@ function MS_Stat({ label, value }) {
   );
 }
 
-const MS_HOWTO = [
-  '마법 학교 안뜰 아래로 땅을 파 내려가 수정을 캡니다. 방향키나 WASD로 걷고 파며, 위쪽이나 스페이스로 떠오릅니다.',
-  '수정은 안뜰의 수정 상점에서 은화로 바꾸고, 도구 공방에서 곡괭이·등불·가방·망토·부양 주문을 고칩니다. 쉼터에서는 빛과 체력을 채웁니다.',
-  '등불이 꺼지거나 체력이 다하면 부엉이가 안뜰로 데려오지만 가방의 수정 절반을 잃습니다. 물, 가스, 흔들리는 바위를 조심하세요.',
-  '여덟 번째 층, 바닥의 금고에 잠든 별 수정을 찾으면 끝입니다.',
-];
 
 // what the main screen shows from a save without rebuilding the world
 function MS_summary(save) {
@@ -201,9 +195,12 @@ function MainScreen({ user, offline = false, store, onContinue, onNew, onLogin, 
       {sum && <PrimaryButton onClick={onContinue} disabled={store.loading}>이어 하기</PrimaryButton>}
       <PrimaryButton variant={sum ? 'secondary' : 'primary'} onClick={fresh} disabled={store.loading || store.loadFailed}>새로 시작</PrimaryButton>
 
-      <ol data-howto style={{ ...MS_card, margin: 0, padding: '12px 16px 12px 34px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
-        {MS_HOWTO.map(t => <li key={t}>{t}</li>)}
-      </ol>
+      <div data-howto style={{ ...MS_card, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <DigHowTo height={96} />
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)', wordBreak: 'keep-all' }}>
+          옆과 아래를 파 내려가 수정을 캐고, 안뜰에서 팔아 도구를 고쳐요. 옆으로 팔 때는 땅이나 사다리를 딛고 서야 해요.
+        </p>
+      </div>
 
       <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {user ? (
