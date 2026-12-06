@@ -23,6 +23,7 @@ function App() {
   }, [user && user.uid, user && user.guest]);
 
   const playing = screen === 'game';
+  React.useEffect(() => { GameHub.setPlaying(playing); }, [playing]);
 
   const play = state => {
     setRun(r => ({ key: (r ? r.key : 0) + 1, state }));

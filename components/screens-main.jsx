@@ -117,7 +117,6 @@ function MS_NicknameSetup({ user, onNickname, onLogout }) {
       {error && <p style={{ ...MS_note, color: 'var(--danger)' }}>{error}</p>}
       <PrimaryButton onClick={submit} disabled={busy}>{busy ? '확인 중' : '저장'}</PrimaryButton>
       <PrimaryButton variant="ghost" onClick={onLogout}>로그아웃</PrimaryButton>
-      <PrimaryButton variant="ghost" onClick={() => GameHub.open()}>다른 게임</PrimaryButton>
     </ScreenPage>
   );
 }
@@ -201,7 +200,6 @@ function MainScreen({ user, offline = false, store, onContinue, onNew, onLogin, 
       <StoreNotes store={store} offline={offline} />
       {sum && <PrimaryButton onClick={onContinue} disabled={store.loading}>이어 하기</PrimaryButton>}
       <PrimaryButton variant={sum ? 'secondary' : 'primary'} onClick={fresh} disabled={store.loading || store.loadFailed}>새로 시작</PrimaryButton>
-      <PrimaryButton variant="secondary" onClick={() => GameHub.open()}>다른 게임</PrimaryButton>
 
       <ol data-howto style={{ ...MS_card, margin: 0, padding: '12px 16px 12px 34px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
         {MS_HOWTO.map(t => <li key={t}>{t}</li>)}
