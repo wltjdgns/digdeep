@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>지하 수정 캐기 - 광고 없는 마법 학교 땅파기 게임</title>
-    <meta name="description" content="광고 없이 즐기는 픽셀 땅파기 게임. 마법 학교 안뜰 아래로 땅을 파 내려가 수정을 캐고, 은화로 곡괭이와 등불을 고치며 여덟 층 아래 바닥의 금고에 잠든 별 수정을 찾습니다.">
+    <title>지하 수정 캐기 - 중간 광고 없는 마법 학교 땅파기 게임</title>
+    <meta name="description" content="중간 광고 없이 즐기는 픽셀 땅파기 게임. 마법 학교 안뜰 아래로 땅을 파 내려가 수정을 캐고, 은화로 곡괭이와 등불을 고치며 여덟 층 아래 바닥의 금고에 잠든 별 수정을 찾습니다.">
     <link rel="canonical" href="https://jikeho.com/digdeep/">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://jikeho.com/digdeep/">
-    <meta property="og:title" content="지하 수정 캐기 - 광고 없는 마법 학교 땅파기 게임">
-    <meta property="og:description" content="마법 학교 아래로 땅을 파 수정을 캐는 광고 없는 픽셀 게임.">
+    <meta property="og:title" content="지하 수정 캐기 - 중간 광고 없는 마법 학교 땅파기 게임">
+    <meta property="og:description" content="마법 학교 아래로 땅을 파 수정을 캐는 중간 광고 없는 픽셀 게임.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
@@ -23,8 +23,8 @@
 </head>
 <body>
     <div style="display:none;">
-        <h1>지하 수정 캐기 - 광고 없는 무료 마법 학교 땅파기 게임</h1>
-        <p>광고 없이 즐기는 픽셀 땅파기 게임입니다. 마법 학교의 학생이 되어 학교 안뜰 아래로 땅을 파 내려가며 마법 수정을 캡니다. 진행은 한 번의 긴 판으로 이어지고, 언제든 나갔다가 이어 할 수 있습니다.</p>
+        <h1>지하 수정 캐기 - 중간 광고 없는 무료 마법 학교 땅파기 게임</h1>
+        <p>중간 광고 없이 즐기는 픽셀 땅파기 게임입니다. 마법 학교의 학생이 되어 학교 안뜰 아래로 땅을 파 내려가며 마법 수정을 캡니다. 진행은 한 번의 긴 판으로 이어지고, 언제든 나갔다가 이어 할 수 있습니다.</p>
         <h2>하는 법</h2>
         <ul>
             <li><strong>파기:</strong> 방향키나 WASD로 걷고 옆과 아래를 팝니다. 위쪽 방향키나 스페이스로 떠오릅니다. 휴대폰에서는 화면의 방향 버튼이나 학생 옆 칸을 눌러 팝니다.</li>
@@ -32,12 +32,13 @@
             <li><strong>위험:</strong> 물이 고인 칸, 가스 주머니, 흔들리다 떨어지는 바위가 있습니다. 등불이 꺼지거나 체력이 다하면 부엉이가 안뜰로 데려오지만 수정 절반을 잃습니다.</li>
             <li><strong>여덟 층:</strong> 오래된 지하 저장고부터 바닥의 금고까지 여덟 층이 있고, 금고의 별 수정을 찾으면 끝납니다.</li>
             <li><strong>코인:</strong> 새 층에 처음 들어가거나 별 수정을 찾으면 코인을 받고, 부엉이 부르기와 등불 채우기에 쓸 수 있습니다.</li>
-            <li><strong>광고 없음:</strong> 광고도, 결제도, 순위도 없습니다.</li>
+            <li><strong>중간 광고 없음:</strong> 땅을 파는 중간에 끼어드는 광고도, 결제도, 순위도 없습니다.</li>
         </ul>
     </div>
     <div id="root"></div>
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="ads.js?v=2"></script>
     <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
@@ -55,7 +56,7 @@
     <script type="text/babel" src="components/dig-tiles.jsx?v=1"></script>
     <script type="text/babel" src="components/dig-canvas.jsx?v=2"></script>
     <script type="text/babel" src="components/dig-controls.jsx?v=1"></script>
-    <script type="text/babel" src="components/screens-main.jsx?v=5"></script>
+    <script type="text/babel" src="components/screens-main.jsx?v=6"></script>
     <script type="text/babel" src="components/dig-dialogs.jsx?v=1"></script>
     <script type="text/babel" src="components/screens-game.jsx?v=4"></script>
     <script type="text/babel" src="app.jsx?v=3"></script>

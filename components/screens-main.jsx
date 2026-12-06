@@ -82,7 +82,7 @@ function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 8 }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>지하 수정 캐기</h1>
-      <p style={{ ...MS_note, marginTop: 6 }}>광고 없이 한 판</p>
+      <p style={{ ...MS_note, marginTop: 6 }}>중간 광고 없이 한 판</p>
     </div>
   );
 }
@@ -231,6 +231,7 @@ function MainScreen({ user, offline = false, store, onContinue, onNew, onLogin, 
         )}
         {(!store.persistent || !Coins.persistent()) && !store.loading && !store.loadFailed && <p data-note="login" style={MS_note}>로그인하지 않으면 진행은 이 기기에만, 코인은 이 탭에만 남습니다</p>}
       </div>
+      <AdSlot place="main" style={{ marginTop: 12 }} />
     </ScreenPage>
   );
 }
