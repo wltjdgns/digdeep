@@ -410,9 +410,9 @@ function DN_svg(f) {
        <rect x="296" y="216" width="124" height="96" rx="40" fill="#ff9a3d" ${S}/><rect x="312" y="232" width="92" height="64" rx="26" fill="#d9f6ff" stroke="${OUT}" stroke-width="5"/>
        <ellipse cx="364" cy="268" rx="15" ry="19" fill="#1b1b22"/><circle cx="358" cy="259" r="6" fill="#fff"/><path d="M324,250 q10,-10 26,-8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>`
     : f.wear === 'sun'
-      // a visor band that runs from the snout round the side of the head, with one line of light along it
-      ? `<g clip-path="url(#ch)"><circle cx="372" cy="262" r="90" fill="url(#glowC)" opacity=".6"/><path d="M150,286 C240,246 340,236 438,262" fill="none" stroke="${OUT}" stroke-width="66" stroke-linecap="round"/><path d="M150,286 C240,246 340,236 438,262" fill="none" stroke="#16181f" stroke-width="50" stroke-linecap="round"/>
-         <path d="M150,286 C240,246 340,236 424,259" fill="none" stroke="${CY}" stroke-width="12" stroke-linecap="round"/><path d="M150,286 C240,246 340,236 424,259" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><path d="${DN_HEAD}" fill="none" ${S}/>`
+      // a visor band that starts beside the eye and runs forward round the front of the snout, with one line of light along it
+      ? `<g clip-path="url(#ch)"><circle cx="400" cy="264" r="90" fill="url(#glowC)" opacity=".6"/><path d="M308,260 C370,250 440,258 520,284" fill="none" stroke="${OUT}" stroke-width="66" stroke-linecap="round"/><path d="M308,260 C370,250 440,258 520,284" fill="none" stroke="#16181f" stroke-width="50" stroke-linecap="round"/>
+         <path d="M318,260 C376,251 440,258 520,284" fill="none" stroke="${CY}" stroke-width="12" stroke-linecap="round"/><path d="M318,260 C376,251 440,258 520,284" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><path d="${DN_HEAD}" fill="none" ${S}/>`
       : eye;
   const noz = x => `<path d="M${x},522 h30 l-6,24 h-18z" fill="#4b5563" ${S}/>`;
   const pack = [
