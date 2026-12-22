@@ -107,20 +107,37 @@
     const st = stats(s.up);
     return Math.ceil(Math.max(0, st.lightMax - s.light) * 0.1 + Math.max(0, st.healthMax - s.health) * 0.2);
   }
-  // Light and health to full; free when the student cannot pay.
-  function rest(s) {
-    const st = stats(s.up), fee = restFee(s);
-    if (!fee) return { fee: 0, paid: 0 };
-    const paid = s.silver >= fee ? fee : 0;
-    s.silver -= paid;
+  const AID_SHARE = 0.3;
+  // hub coins change into silver at the crystal shop, one way
+  const COIN_SILVER = 10;
+  function addCoinSilver(s, coins) { s.silver += coins * COIN_SILVER; }
+  function restFull(s) {
+    const st = stats(s.up);
     s.light = st.lightMax;
     s.health = st.healthMax;
-    return { fee, paid };
+  }
+  // Light and health to full for silver. Without enough silver nothing happens (short: true): the shelter then takes
+  // hub coins instead (restFull after the coins are spent), or gives first aid.
+  function rest(s) {
+    const fee = restFee(s);
+    if (!fee) return { fee: 0, paid: 0 };
+    if (s.silver < fee) return { fee, paid: 0, short: true };
+    s.silver -= fee;
+    restFull(s);
+    return { fee, paid: fee };
+  }
+  // First aid, free: light and health up to 30% when they are below it, so a broke student can still go and dig.
+  function aid(s) {
+    const st = stats(s.up), light = Math.max(s.light, st.lightMax * AID_SHARE), health = Math.max(s.health, st.healthMax * AID_SHARE);
+    if (light === s.light && health === s.health) return false;
+    s.light = light;
+    s.health = health;
+    return true;
   }
 
   const api = {
     ORES, UPGRADES, UPGRADE_KEYS, MAX_LEVEL, ITEMS, ITEM_KEYS, MAX_ITEMS, freshUpgrades, freshItems, stats,
-    chestBonus, bookBonus, loadCount, loadValue, VEIN_VALUE, ICE_VALUE, upgradePrice, itemPrice, sell, buyUpgrade, buyItem, restFee, rest, REQ: DW.REQ,
+    chestBonus, bookBonus, loadCount, loadValue, VEIN_VALUE, ICE_VALUE, upgradePrice, itemPrice, sell, buyUpgrade, buyItem, restFee, rest, restFull, aid, AID_SHARE, COIN_SILVER, addCoinSilver, REQ: DW.REQ,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DigShop = api;

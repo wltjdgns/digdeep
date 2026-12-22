@@ -2,7 +2,8 @@
 const GS_AUTOSAVE_MS = 20000;
 const GS_TOAST_MS = 2400;
 const GS_HUD_MS = 120;
-const GS_PRICES = { owl: CoinRules.price('digdeep', 'owl'), light: CoinRules.price('digdeep', 'light') };
+// rest: a full rest at the shelter paid in hub coins when silver is short
+const GS_PRICES = { owl: CoinRules.price('digdeep', 'owl'), light: CoinRules.price('digdeep', 'light'), rest: 12 };
 const GS_DOORS = { shop: '수정 상점', workshop: '도구 공방', shelter: '쉼터' };
 const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', guard: '별 지킴이를 물리쳐야 가져갈 수 있어요', blast: '곡괭이로는 못 깹니다. 폭약을 터뜨려야 해요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
 const GS_RESCUE = { light: '램프가 꺼져 익룡 친구가 마당으로 데려왔어요', health: '많이 다쳐서 익룡 친구가 마당으로 데려왔어요', owl: '익룡 친구가 마당으로 데려다주었어요', scroll: '신호탄을 쏘고 마당으로 돌아왔어요' };
@@ -222,9 +223,10 @@ function GameScreen({ initial, onQuit }) {
       const { value: paid, ok } = await coinStatus(Coins.spend(price, 'digdeep-' + item));
       if (!paid) { if (mountedRef.current) toast(ok ? '코인이 모자라요' : '코인을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.', 'bad'); return; }
       const sim = simRef.current;
-      const done = mountedRef.current && (item === 'owl' ? DigRules.callOwl(sim) : DigRules.refillLight(sim));
+      const done = mountedRef.current && (item === 'owl' ? DigRules.callOwl(sim) : item === 'rest' ? (DigShop.restFee(sim) > 0 && (DigShop.restFull(sim), true)) : DigRules.refillLight(sim));
       if (!done) Coins.earn(price, 'digdeep-refund');
       else if (item === 'light') toast('램프를 가득 채웠어요');
+      else if (item === 'rest') { setRested({ coins: price }); save(); }
     } finally {
       spendingRef.current = false;
       if (mountedRef.current) setSpending(false);
@@ -244,7 +246,26 @@ function GameScreen({ initial, onQuit }) {
   };
   const buy = key => { if (DigShop.buyUpgrade(simRef.current, key)) { save(); setFrame(f => f + 1); } };
   const buyItem = key => { if (DigShop.buyItem(simRef.current, key)) { save(); setFrame(f => f + 1); } };
-  const rest = () => { const r = DigShop.rest(simRef.current); if (r.fee) { setRested(r); save(); } };
+  // hub coins into silver: the coins are spent first, then the silver is added
+  const exchange = async n => {
+    if (spendingRef.current) return;
+    spendingRef.current = true;
+    setSpending(true);
+    try {
+      const { value: paid, ok } = await coinStatus(Coins.spend(n, 'digdeep-silver'));
+      if (!paid) { if (mountedRef.current) toast(ok ? '코인이 모자라요' : '코인을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.', 'bad'); return; }
+      if (!mountedRef.current) { Coins.earn(n, 'digdeep-refund'); return; }
+      DigShop.addCoinSilver(simRef.current, n);
+      toast(`코인 ${n}개를 은화 ${DD_num(n * DigShop.COIN_SILVER)}로 바꿨어요`, 'coin');
+      save();
+      setFrame(f => f + 1);
+    } finally {
+      spendingRef.current = false;
+      if (mountedRef.current) setSpending(false);
+    }
+  };
+  const rest = () => { const r = DigShop.rest(simRef.current); if (r.paid) { setRested(r); save(); } };
+  const aid = () => { if (DigShop.aid(simRef.current)) { setRested({ aid: true }); save(); } };
   const close = () => setDialog(null);
   const quit = () => { save(); ProgressStore.flush(); onQuit && onQuit(); };
 
@@ -315,9 +336,9 @@ function GameScreen({ initial, onQuit }) {
         {away && <DK_Action id="owl" label="익룡 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
       </div>
 
-      {dialog === 'shop' && <DD_Shop s={s} onSell={sell} onClose={close} last={sold} />}
+      {dialog === 'shop' && <DD_Shop s={s} onSell={sell} onExchange={exchange} coins={coins} busy={spending} onClose={close} last={sold} />}
       {dialog === 'workshop' && <DD_Workshop s={s} onBuy={buy} onBuyItem={buyItem} onClose={close} />}
-      {dialog === 'shelter' && <DD_Shelter s={s} onRest={rest} onClose={close} last={rested} />}
+      {dialog === 'shelter' && <DD_Shelter s={s} onRest={rest} onCoins={() => help('rest')} onAid={aid} coins={coins} coinPrice={GS_PRICES.rest} busy={spending} onClose={close} last={rested} />}
       {dialog === 'ending' && <DD_Ending s={s} coins={endCoins} onClose={close} />}
     </div>
   );

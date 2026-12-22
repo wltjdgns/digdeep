@@ -31,7 +31,7 @@ const DD_Silver = ({ value }) => (
   </span>
 );
 
-function DD_Shop({ s, onSell, onClose, last }) {
+function DD_Shop({ s, onSell, onExchange, coins, busy, onClose, last }) {
   const load = s.load, total = DigShop.loadValue(load), count = DigShop.loadCount(load);
   const deepest = Math.max(0, DigWorld.layerOf(s.deepest));
   const known = new Set();
@@ -49,6 +49,14 @@ function DD_Shop({ s, onSell, onClose, last }) {
       </div>
       <PrimaryButton onClick={onSell} disabled={count === 0}>{count ? `모두 팔기 (+${DD_num(total)} 은화)` : '팔 수정이 없어요'}</PrimaryButton>
       {last && <p data-sold style={{ ...DD_mute, margin: 0, textAlign: 'center', color: 'var(--good)' }}>수정 {last.count}개를 은화 {DD_num(last.value)}에 팔았어요{last.daily ? ` · 오늘의 첫 판매 코인 +${last.daily}` : ''}</p>}
+      <div data-exchange style={{ borderTop: '1px solid var(--hairline)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={DD_row}><span>코인을 은화로 (코인 1개 = 은화 {DigShop.COIN_SILVER})</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>가진 코인 {DD_num(coins)}</span></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {[1, 10, 50].map(n => (
+            <button key={n} data-exchange-n={n} onClick={() => onExchange(n)} disabled={busy || coins < n} style={{ ...GS_button, flex: '1 1 0', minWidth: 0, minHeight: 44, padding: '4px 6px', fontSize: 13, lineHeight: 1.3, opacity: busy || coins < n ? 0.5 : 1 }}>코인 {n}개<br />은화 {DD_num(n * DigShop.COIN_SILVER)}</button>
+          ))}
+        </div>
+      </div>
       <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 8, display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 12px', fontSize: 13, color: 'var(--ink-soft)' }}>
         {[...known].sort((a, b) => a - b).map(k => (
           <React.Fragment key={k}><span>{DigShop.ORES[k].name}</span><span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{DD_num(DigShop.ORES[k].value)}</span></React.Fragment>
@@ -110,16 +118,19 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
   );
 }
 
-function DD_Shelter({ s, onRest, onClose, last }) {
-  const st = DigRules.stats(s), fee = DigShop.restFee(s), free = fee > 0 && s.silver < fee;
+function DD_Shelter({ s, onRest, onCoins, onAid, coins, coinPrice, busy, onClose, last }) {
+  const st = DigRules.stats(s), fee = DigShop.restFee(s), short = fee > 0 && s.silver < fee;
+  const low = s.light < st.lightMax * DigShop.AID_SHARE || s.health < st.healthMax * DigShop.AID_SHARE;
   return (
     <DD_Frame name="shelter" title="쉼터" sub="램프 연료를 채우고 다친 곳을 돌봅니다" onClose={onClose}>
       <div style={DD_row}><span>빛</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(s.light)} / {st.lightMax}</span></div>
       <div style={DD_row}><span>체력</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(s.health)} / {st.healthMax}</span></div>
       <div style={DD_row}><span>가진 은화</span><DD_Silver value={s.silver} /></div>
-      <PrimaryButton onClick={onRest} disabled={fee === 0}>{fee === 0 ? '쉴 필요가 없어요' : free ? '쉬기 (은화가 모자라 무료)' : `쉬기 (은화 ${DD_num(fee)})`}</PrimaryButton>
-      {last && <p data-rested style={{ ...DD_mute, margin: 0, textAlign: 'center', color: 'var(--good)' }}>빛과 체력을 가득 채웠어요{last.paid ? ` (은화 ${DD_num(last.paid)})` : ''}</p>}
-      <p style={{ ...DD_mute, margin: 0 }}>은화가 모자라면 쉼터는 무료입니다.</p>
+      <PrimaryButton onClick={onRest} disabled={fee === 0 || short}>{fee === 0 ? '쉴 필요가 없어요' : short ? `쉬기 (은화 ${DD_num(fee)}, 모자라요)` : `쉬기 (은화 ${DD_num(fee)})`}</PrimaryButton>
+      {fee > 0 && <button data-rest-coins onClick={onCoins} disabled={busy || coins < coinPrice} style={{ ...GS_button, minHeight: 44, opacity: busy || coins < coinPrice ? 0.5 : 1 }}>코인으로 쉬기 (코인 {coinPrice})</button>}
+      {short && low && <button data-rest-aid onClick={onAid} style={{ ...GS_button, minHeight: 44 }}>응급 처치 (무료, 빛과 체력을 30%까지만)</button>}
+      {last && <p data-rested style={{ ...DD_mute, margin: 0, textAlign: 'center', color: 'var(--good)' }}>{last.aid ? '응급 처치를 받았어요' : `빛과 체력을 가득 채웠어요 (${last.coins ? `코인 ${last.coins}` : `은화 ${DD_num(last.paid)}`})`}</p>}
+      <p style={{ ...DD_mute, margin: 0 }}>은화가 모자라면 코인으로 쉴 수 있습니다. 둘 다 없으면 응급 처치만 받습니다.</p>
     </DD_Frame>
   );
 }
