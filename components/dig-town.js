@@ -75,19 +75,50 @@ function DTW_icon(key) {
   if (!icons[key]) icons[key] = url(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 150 150">${DEFS}${BADGE}${at(13, 13, 1.24, ITEMS[ITEM_KEYS.indexOf(key)])}</svg>`);
   return icons[key];
 }
+// ---- the whole yard as one picture: the ship's hull far behind, the railing, the landing deck, the buildings, lamps and props ----
+const U = 92, X0 = -8 * U, X1 = 32 * U, W = 24 * U, FY = 512, GY = 600, CY = '#7ef0ff', YE = '#ffd23f';
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const skew = x => x + (x - W / 2) * 0.1;
+const DOOR = { shop: 3, workshop: 9, shelter: 20 };
+const hull = `<path d="M${X0},${FY} V470 L-100,420 Q500,250 1100,270 Q1700,290 ${W},420 L${X1},480 V${FY}Z" fill="#34346e"/><path d="M960,272 l90,-150 l120,8 l40,150z" fill="#34346e"/><path d="M1050,122 l120,8" stroke="#4a4a8c" stroke-width="8"/>
+  ${rep(26, i => `<circle cx="${60 + i * 84 + (i * 37) % 30}" cy="${430 - Math.sin(i / 25 * Math.PI) * 90 + (i % 3) * 22}" r="7" fill="${i % 4 === 0 ? CY : i % 3 === 0 ? '#34346e' : '#ffe08a'}" opacity=".75"/>`)}
+  <path d="M1110,128 V70" stroke="#34346e" stroke-width="8"/><circle cx="1110" cy="64" r="26" fill="url(#gp)"/><circle cx="1110" cy="64" r="8" fill="#ff6f7d"/>
+  ${[[330, 318], [1750, 330]].map(([x, y]) => `<path d="M${x},${y + 60} V${y}" stroke="#34346e" stroke-width="10"/><ellipse cx="${x}" cy="${y}" rx="46" ry="20" fill="#34346e" transform="rotate(-28 ${x} ${y})"/>`).join('')}`;
+const fence = rep(20, j => { const i = j - 4, x = i * 2 * U + 10; return `<rect x="${x + 10}" y="446" width="${2 * U - 20}" height="58" fill="${CY}" opacity=".13"/><path d="M${x + 24},456 l26,0 M${x + 24},468 l14,0" stroke="#fff" stroke-width="5" opacity=".35" stroke-linecap="round"/>${(i + 6) % 3 === 1 ? `<polygon points="${x + U},456 ${x + U + 22},494 ${x + U - 22},494" fill="${YE}" ${T}/><path d="M${x + U},470 v12" ${T}/>` : ''}`; })
+  + `<rect x="${X0}" y="414" width="${X1 - X0}" height="20" fill="url(#haz)" ${T}/><rect x="${X0}" y="444" width="${X1 - X0}" height="8" fill="#9aa3b5" ${T}/><rect x="${X0}" y="500" width="${X1 - X0}" height="12" fill="#6b7280" ${T}/>`
+  + rep(21, j => `<rect x="${(j - 4) * 2 * U}" y="402" width="20" height="112" rx="5" fill="#dfe7f1" ${T}/><rect x="${(j - 4) * 2 * U}" y="402" width="20" height="14" rx="5" fill="${j % 2 ? '#ff6f7d' : CY}" ${T}/>`);
+const floor = `<rect x="${X0}" y="${FY}" width="${X1 - X0}" height="${GY - FY}" fill="url(#deck)"/>`
+  + rep(41, j => { const i = j - 8; return `<path d="M${i * U},${FY} L${skew(i * U)},${GY}" stroke="${OUT}" stroke-width="4" opacity=".3"/><circle cx="${skew(i * U) - 2 + 12}" cy="${GY - 34}" r="3.5" fill="#fff" opacity=".35"/><circle cx="${i * U + 12}" cy="${FY + 14}" r="3" fill="#fff" opacity=".3"/>`; })
+  + `<path d="M${X0},${FY + 30} H${X1} M${X0},${GY - 24} H${X1}" stroke="${OUT}" stroke-width="4" opacity=".3"/><path d="M${X0},${GY - 10} H${X1}" stroke="${YE}" stroke-width="8" stroke-dasharray="56 34"/>`
+  // the landing pad between the workshop and the shelter
+  + `<ellipse cx="${15 * U}" cy="${FY + 40}" rx="200" ry="32" fill="#3d4370" stroke="#fff" stroke-width="7" opacity=".9"/><ellipse cx="${15 * U}" cy="${FY + 40}" rx="150" ry="22" fill="none" stroke="${YE}" stroke-width="5" stroke-dasharray="20 12"/><path d="M${15 * U - 34},${FY + 28} v24 M${15 * U + 34},${FY + 28} v24 M${15 * U - 34},${FY + 40} h68" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`
+  + rep(10, i => { const a = i / 10 * Math.PI * 2; return `<circle cx="${15 * U + Math.cos(a) * 200}" cy="${FY + 40 + Math.sin(a) * 32}" r="18" fill="url(#gc)"/><circle cx="${15 * U + Math.cos(a) * 200}" cy="${FY + 40 + Math.sin(a) * 32}" r="6" fill="${CY}" ${T}/>`; })
+  // a lit strip in front of each door
+  + Object.keys(DOOR).map(k => `<ellipse cx="${(DOOR[k] + 0.5) * U}" cy="${GY - 44}" rx="120" ry="34" fill="url(#${{ shop: 'gc', workshop: 'gy', shelter: 'gp' }[k]})" opacity=".8"/><path d="M${(DOOR[k] + 0.5) * U - 44},${GY - 44} l18,-12 l18,12 M${(DOOR[k] + 0.5) * U + 8},${GY - 44} l18,-12 l18,12" fill="none" stroke="${NEON[k]}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+const lamp = x => `<ellipse cx="${x}" cy="${GY - 26}" rx="150" ry="30" fill="url(#gc)" opacity=".7"/><circle cx="${x}" cy="262" r="140" fill="url(#gc)"/>
+  <rect x="${x - 26}" y="${GY - 40}" width="52" height="16" rx="6" fill="#4b5563" ${T}/><rect x="${x - 14}" y="${GY - 62}" width="28" height="24" rx="5" fill="#6b7280" ${T}/>
+  <rect x="${x - 7}" y="282" width="14" height="${GY - 62 - 282}" fill="#9aa3b5" ${T}/><rect x="${x - 7}" y="400" width="14" height="16" fill="${YE}" ${T}/><rect x="${x - 7}" y="430" width="14" height="10" fill="${OUT}"/>
+  <path d="M${x},284 v-10 M${x - 40},262 h80" ${T}/><ellipse cx="${x}" cy="262" rx="42" ry="19" fill="none" stroke="${OUT}" stroke-width="18"/><ellipse cx="${x}" cy="262" rx="42" ry="19" fill="none" stroke="${CY}" stroke-width="9"/><ellipse cx="${x}" cy="259" rx="42" ry="19" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>`;
+const crate = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" ${T}/><path d="M${x},${y + h * 0.35} h${w}" ${T}/><rect x="${x + w / 2 - 9}" y="${y + h * 0.35 - 7}" width="18" height="14" rx="3" fill="#fff4d6" ${T}/>`;
+const cone = x => `<path d="M${x - 16},${GY - 22} h32 l-10,-40 h-12z" fill="#ff8a3d" ${T}/><path d="M${x - 9},${GY - 42} h18" stroke="#fff" stroke-width="6"/><rect x="${x - 22}" y="${GY - 24}" width="44" height="8" rx="3" fill="#ff8a3d" ${T}/>`;
+const props = `<path d="M${6.4 * U},${GY - 30} q60,26 150,6 q60,-14 110,4" fill="none" stroke="${OUT}" stroke-width="7"/>`
+  + `<rect x="${0.1 * U}" y="${GY - 120}" width="64" height="96" rx="26" fill="#dfe7f1" ${T}/><rect x="${0.1 * U}" y="${GY - 92}" width="64" height="20" fill="#ff6f7d" ${T}/><path d="M${0.1 * U + 64},${GY - 60} q26,0 26,30" fill="none" ${T}/>`
+  + crate(12.5 * U, GY - 84, 70, 60, '#3f9a8f') + crate(13.05 * U, GY - 68, 54, 44, '#f2a34b') + crate(12.62 * U, GY - 126, 50, 42, '#3b82f6')
+  + cone(16.9 * U) + cone(17.25 * U)
+  + `<rect x="${23.2 * U}" y="${GY - 60}" width="50" height="38" rx="8" fill="#4b5563" ${T}/><path d="M${23.2 * U + 25},${GY - 60} q-26,-40 -6,-70 q6,30 6,70 q0,-40 22,-62 q4,34 -22,62" fill="#6fcf6a" ${T}/>`;
 const SHAPE = { shop: ['capsule', '#3b82f6'], workshop: ['box', '#f2a34b'], shelter: ['dome', '#bfe9e0'] };
-// one building with its keeper beside the door: 5 tiles wide for 460 units, the ground at y = 520
-const DTW_BOX = { x: -20, y: -40, w: 560, h: 580, k: 5 / 460 };
-function DTW_building(key) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${DTW_BOX.w}" height="${DTW_BOX.h}" viewBox="${DTW_BOX.x} ${DTW_BOX.y} ${DTW_BOX.w} ${DTW_BOX.h}">${DEFS}${base(key, SHAPE[key][0], SHAPE[key][1])}${at(292, 520 - 160 * 0.64, 0.64, cyK(key, 1))}</svg>`;
+// the picture spans tiles -8..32 across and -6..1 down, px pixels to a tile; onload gets the image
+function DTW_yard(px, onload) {
+  const img = new Image(), keys = Object.keys(DOOR);
+  img.onload = () => { onload(img); window.dispatchEvent(new Event('dn-sprite')); };
+  img.src = url(`<svg xmlns="http://www.w3.org/2000/svg" width="${40 * px}" height="${7 * px}" viewBox="${X0} ${GY - 7 * U} ${40 * U} ${7 * U}">${DEFS}<defs>
+  <pattern id="haz" width="44" height="20" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)"><rect width="44" height="20" fill="#ffd23f"/><rect width="22" height="20" fill="#231a3a"/></pattern>
+  <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4068"/><stop offset="1" stop-color="#5a618f"/></linearGradient></defs>
+  ${hull}${fence}${floor}
+  ${keys.map(k => `<ellipse cx="${(DOOR[k] + 0.5) * U}" cy="${GY - 14}" rx="240" ry="14" fill="#000" opacity=".3"/>${at((DOOR[k] - 2) * U, GY - 16 - 520, 1, base(k, SHAPE[k][0], SHAPE[k][1]))}`).join('')}
+  ${[-3.3, 6.5, 12.25, 17.6, 23.75, 28.6].map(t => lamp(t * U)).join('')}${props}
+  ${keys.map(k => at((DOOR[k] - 2) * U + 292, GY - 14 - 160 * 0.64, 0.64, cyK(k, 1))).join('')}
+</svg>`);
 }
-// paints the buildings onto the yard picture once their images are ready; draw(img, key) is the caller's
-function DTW_load(keys, draw) {
-  for (const key of keys) {
-    const img = new Image();
-    img.onload = () => { draw(img, key); window.dispatchEvent(new Event('dn-sprite')); };
-    img.src = url(DTW_building(key));
-  }
-}
-Object.assign(window, { DTW_icon, DTW_load, DTW_BOX });
+Object.assign(window, { DTW_icon, DTW_yard, DTW_DOORS: DOOR });
 })();

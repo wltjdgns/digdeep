@@ -553,13 +553,13 @@ function DG_owl(ctx, C, t) {
 
 // ---- the courtyard above ground, painted once: x from -8 to 32 tiles, y from -6 down to the ground line at 1 ----
 const DT_STRIP = { x: -8, y: -6, w: 40, h: 7 };
-const DT_DOORS = { shop: 3, workshop: 9, shelter: 20 };
+const DT_DOORS = DTW_DOORS;
 function DG_strip(G) {
-  const C = G.C, px = 48, c = DG_canvas(DT_STRIP.w * px, DT_STRIP.h * px), x = c.getContext('2d'), r = DG_rng(2026);
+  const C = G.C, px = 96, c = DG_canvas(DT_STRIP.w * px, DT_STRIP.h * px), x = c.getContext('2d'), r = DG_rng(2026);
   x.setTransform(px, 0, 0, px, -DT_STRIP.x * px, -DT_STRIP.y * px);
-  const X0 = DT_STRIP.x, W = DT_STRIP.w, gy = 1, far = 0.12;
+  const X0 = DT_STRIP.x, W = DT_STRIP.w, far = 0.12;
   x.fillStyle = DG_lin(x, 0, -6, 0, far, [[0, C.sky], [0.6, C['sky-mid']], [1, C['sky-low']]]);
-  x.fillRect(X0, -6, W, 6 + far);
+  x.fillRect(X0, -6, W, 7);
   for (let k = 0; k < 130; k++) {
     const sx = X0 + r() * W, sy = -6 + r() * 3.6, s = 0.012 + r() * 0.022;
     x.fillStyle = DG_css(C.star, 0.35 + r() * 0.6);
@@ -572,63 +572,8 @@ function DG_strip(G) {
   x.beginPath(); x.arc(26.5, -4.9, 0.42, 0, 7); x.fill();
   x.fillStyle = DG_css(C['sky-mid'], 0.25);
   x.beginPath(); x.arc(26.62, -4.98, 0.1, 0, 7); x.arc(26.36, -4.8, 0.07, 0, 7); x.fill();
-  // far behind: the hull of the survey ship that came down here, with a fin, dishes and a few lit ports
-  const hull = DG_mix(C['stone-deep'], C.sky, 0.45), hy = -1.5;
-  x.fillStyle = DG_lin(x, 0, hy - 2.4, 0, far, [[0, DG_mix(hull, C.sky, 0.3)], [1, DG_mix(hull, C['sky-low'], 0.35)]]);
-  x.beginPath(); x.moveTo(X0, far); x.lineTo(X0, hy + 0.5); x.quadraticCurveTo(4, hy - 1.5, 16, hy - 1.1); x.quadraticCurveTo(26, hy - 0.7, X0 + W, hy + 0.9); x.lineTo(X0 + W, far); x.closePath(); x.fill();
-  DG_poly(x, [12.5, hy - 1.1, 14.2, hy - 3.3, 16.4, hy - 3.1, 17.2, hy - 1]); x.fill();
-  for (const [dx, dh] of [[-4.5, 1.5], [6.2, 1.9], [23.5, 1.4], [28.6, 1.1]]) {
-    const top = hy - dh - (dx < 10 ? 0.4 : 0);
-    x.fillRect(dx - 0.04, top, 0.08, dh + 1);
-    x.beginPath(); x.ellipse(dx, top, 0.5, 0.22, -0.5, 0, 7); x.fill();
-  }
-  for (let k = 0; k < 30; k++) {
-    const wx = X0 + 0.6 + r() * (W - 1.2), wy = hy + 0.45 + r() * 0.9;
-    x.fillStyle = r() < 0.55 ? DG_css(r() < 0.5 ? C.lantern : [126, 240, 255], 0.5 + r() * 0.4) : 'rgba(0,0,0,0.3)';
-    x.beginPath(); x.arc(wx, wy, 0.07, 0, 7); x.fill();
-  }
-  // hedge
-  x.fillStyle = DG_lin(x, 0, far - 0.55, 0, far + 0.1, [[0, C['hedge-light']], [0.4, C.hedge], [1, C['hedge-dark']]]);
-  x.beginPath(); x.moveTo(X0, far + 0.1);
-  for (let k = 0; k <= W * 2; k++) x.quadraticCurveTo(X0 + k / 2 + 0.25, far - 0.62 - r() * 0.16, X0 + k / 2 + 0.5, far - 0.38);
-  x.lineTo(X0 + W, far + 0.1); x.closePath(); x.fill();
-  // the yard: cobbles seen at a slant, darker toward the back
-  x.fillStyle = DG_css(DG_mix(C['cobble-dark'], C['stone-deep'], 0.5));
-  x.fillRect(X0, far, W, gy - far);
-  x.save();
-  x.translate(0, far);
-  x.scale(1.1, 0.3);
-  x.globalAlpha = 0.28;
-  x.fillStyle = G.cobble;
-  x.fillRect(X0 / 1.1, 0, W / 1.1, (gy - far) / 0.3);
-  x.restore();
-  x.fillStyle = DG_lin(x, 0, far, 0, gy, [[0, DG_BLACK, 0.5], [1, DG_BLACK, 0.08]]);
-  x.fillRect(X0, far, W, gy - far);
-  // the buildings and their keepers are pictures that arrive a moment later
-  const B = DTW_BOX;
-  DTW_load(Object.keys(DT_DOORS), (img, key) => {
-    x.setTransform(px, 0, 0, px, -DT_STRIP.x * px, -DT_STRIP.y * px);
-    x.drawImage(img, DT_DOORS[key] - 2 + B.x * B.k, gy - 0.06 - (520 - B.y) * B.k, B.w * B.k, B.h * B.k);
-  });
-  for (const lx of [6.55, 17.35, 26.4, -3.3]) {
-    x.fillStyle = 'rgba(0,0,0,0.3)';
-    x.beginPath(); x.ellipse(lx, gy - 0.05, 0.22, 0.05, 0, 0, 7); x.fill();
-    x.strokeStyle = DG_css(C.iron); x.lineWidth = 0.07; x.lineCap = 'round';
-    x.beginPath(); x.moveTo(lx, gy - 0.06); x.lineTo(lx, gy - 1.75); x.stroke();
-    x.fillStyle = DG_css(C.iron);
-    DG_poly(x, [lx - 0.2, gy - 2.08, lx, gy - 2.28, lx + 0.2, gy - 2.08]); x.fill();
-    x.fillStyle = DG_css(C.lantern);
-    x.beginPath(); x.roundRect(lx - 0.13, gy - 2.08, 0.26, 0.33, 0.03); x.fill();
-    x.fillStyle = DG_css(C.white, 0.85);
-    x.beginPath(); x.ellipse(lx, gy - 1.9, 0.05, 0.09, 0, 0, 7); x.fill();
-    x.globalCompositeOperation = 'lighter';
-    DG_glow(x, lx, gy - 1.9, 1.7, C.lantern, 0.36);
-    const pool = x.createRadialGradient(lx, gy - 0.1, 0, lx, gy - 0.1, 1.6);
-    pool.addColorStop(0, DG_css(C.lantern, 0.2)); pool.addColorStop(1, DG_css(C.lantern, 0));
-    x.fillStyle = pool;
-    x.fillRect(lx - 1.6, gy - 0.6, 3.2, 0.6);
-    x.globalCompositeOperation = 'source-over';
-  }
+  // the yard itself is one picture that arrives a moment later
+  DTW_yard(px, img => { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(img, 0, 0); });
   return c;
 }
 // blades of grass along the top of the first row; three variants, each one tile wide
