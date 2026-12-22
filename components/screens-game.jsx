@@ -110,7 +110,6 @@ function GameScreen({ initial, onQuit }) {
   const onPress = dir => {
     if (dialogRef.current) return;
     if (dir === 'up') openDoor();
-    else DigRules.tap(simRef.current, dir);
   };
   DK_useKeys(heldRef, onPress, !dialog);
 

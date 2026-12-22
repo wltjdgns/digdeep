@@ -20,10 +20,9 @@ function DC_layout(Wd, Hd) {
 
 // The student's position in tiles, between cells while moving.
 function DC_studentPos(s) {
-  const a = s.act;
-  if (!a || a.k === 'dig' || a.k === 'stun' || a.k === 'hover') return [s.x, s.y];
-  const u = Math.min(1, (a.t + s.acc / 20000) / a.d);
-  return [a.x0 + (a.tx - a.x0) * u, a.y0 + (a.ty - a.y0) * u];
+  // the top-left of the student's cell-sized box, carried a little past the last tick so 60 Hz frames stay smooth
+  const f = s.acc / 20000;
+  return [s.px - 0.5 + (s.vx || 0) * DigRules.WALK_V * f, s.py - 1 + (s.air ? s.vy * f : 0)];
 }
 
 function DC_lightRadius(s) {
@@ -79,16 +78,14 @@ const DC_ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 function DC_heroPose(s, now) {
   const a = s.act, t = now / 1000, o = { t, lantern: true, hat: 'point' };
   o.dir = s.face === 'left' ? -1 : s.face === 'right' ? 1 : 0;
-  if (!a) return o;
-  const u = Math.min(1, (a.t + s.acc / 20000) / a.d);
-  if (a.k === 'walk') { o.dir = a.tx < a.x0 ? -1 : 1; o.walk = (a.x0 + (a.tx - a.x0) * u) * Math.PI * 1.6; }
-  else if (a.k === 'climb') { o.dir = 2; o.walk = (a.y0 + (a.ty - a.y0) * u) * Math.PI * 2; }
-  else if (a.k === 'dig') {
+  if (a && a.k === 'dig') {
     const dir = a.ty > a.y0 ? 'down' : a.tx < a.x0 ? 'left' : 'right';
     o.dir = dir === 'down' ? 0 : dir === 'left' ? -1 : 1;
     o.dig = { u: (a.t * 0.02), dir };
-  } else if (a.k === 'stun') o.stun = true;
-  else if (a.k === 'lev' || a.k === 'hover' || a.k === 'glide') o.float = true;
+  } else if (a && a.k === 'stun') o.stun = true;
+  else if (s.air) o.float = true;
+  else if (DigRules.tileAt(s, s.x, s.y) === DigWorld.T.LADDER) { o.dir = 2; o.walk = s.py * Math.PI * 2; }
+  else if (s.vx) { o.dir = s.vx; o.walk = s.px * Math.PI * 1.6; }
   return o;
 }
 

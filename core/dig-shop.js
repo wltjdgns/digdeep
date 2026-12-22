@@ -22,7 +22,7 @@
     lantern: { name: '등불', prices: [50, 170, 460, 1150, 2640, 5750], light: [190, 230, 280, 340, 410, 490, 580], radius: [3, 4, 4, 5, 5, 6, 6] },
     bag: { name: '가방', prices: [45, 150, 390, 1040, 2420, 5290], cap: [22, 26, 31, 37, 44, 52, 62] },
     cloak: { name: '망토', prices: [50, 180, 460, 1210, 2760, 5980], health: [100, 125, 150, 180, 215, 255, 300], safe: [4, 5, 6, 7, 8, 10, 12] },
-    charm: { name: '부양 주문', prices: [50, 170, 440, 1150, 2640, 5750], drain: [2, 1.6, 1.3, 1, 0.8, 0.6, 0.45], ticks: [10, 9, 9, 8, 7, 7, 6] },
+    charm: { name: '부양 주문', prices: [50, 170, 440, 1150, 2640, 5750], drain: [2, 1.6, 1.3, 1, 0.8, 0.6, 0.45], ticks: [10, 9, 9, 8, 7, 7, 6], boost: [8, 10, 12, 15, 18, 21, 25] },
   };
   const UPGRADE_KEYS = ['pick', 'lantern', 'bag', 'cloak', 'charm'];
   const MAX_LEVEL = 6;
@@ -50,6 +50,8 @@
       pick: up.pick, dig: U.pick.dig[up.pick], lightMax: U.lantern.light[up.lantern], radius: U.lantern.radius[up.lantern],
       bagCap: U.bag.cap[up.bag], healthMax: U.cloak.health[up.cloak], safeFall: U.cloak.safe[up.cloak],
       levDrain: U.charm.drain[up.charm], levTicks: U.charm.ticks[up.charm],
+      // upward push: gain per tick and top speed (tiles per tick); a hard landing costs fallDmg health
+      thrust: U.charm.boost[up.charm] * 0.00043, riseMax: U.charm.boost[up.charm] * 0.0143, fallDmg: 28 - 2 * U.cloak.safe[up.cloak],
     };
   }
 

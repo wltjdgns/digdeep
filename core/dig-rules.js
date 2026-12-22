@@ -1,4 +1,4 @@
-// The student underground: fixed 20 ms ticks, so step(state, input, dt) gives the same result however dt is chunked.
+// The student underground: free movement with gravity and an upward push, on a grid of cells; fixed 20 ms ticks, so step(state, input, dt) gives the same result however dt is chunked.
 // step mutates the state it is given (it is one long-lived game object) and appends what happened to state.events.
 (function (root) {
   'use strict';
@@ -9,11 +9,16 @@
 
   // time is counted in whole microseconds so float frame times never change where the ticks fall
   const TICK_MS = 20, TICK_US = 20000, MAX_ACC_US = 200000;
-  const WALK = 9, FALL = 4, GLIDE = 7, STUN = 25;
+  // The student moves freely, not cell by cell: px is the middle of the body and py the feet, both in tiles; vy is tiles per tick.
+  // The body is narrower and shorter than a cell (HW half-width, HH height), so it fits a one-cell tunnel with room to spare.
+  const HW = 0.357, HH = 0.69, EPS = 1e-6;
+  const WALK_V = 0.1, GRAV = 0.00857, VMAX = 0.3, JUMP0 = -0.043, TAP_TICKS = 10;
+  // rough ticks per tile, for planning (tests/dig-bot.cjs)
+  const WALK = 10, FALL = 4, GLIDE = 4, STUN = 25;
   const DIG_BASE = { [T.SOFT]: 12, [T.HARD]: 22, [T.ROCK]: 34, [T.BOULDER]: 30, [T.CHEST]: 20, [T.BOOK]: 20, [T.STAR]: 40, [T.WATER]: 14, [T.GAS]: 14 };
   const ORE_DIG = 22;
   const DRAIN = { base: 1, dig: 0.5, glide: 0.5 };
-  const WOBBLE = 35, BOULDER_FALL = 5, BOULDER_DMG = 35, FALL_DMG = 12, GAS_SHARE = 0.25, LADDER_LEN = 6;
+  const WOBBLE = 35, BOULDER_FALL = 5, BOULDER_DMG = 35, GAS_SHARE = 0.25, LADDER_LEN = 6;
   const HOME_X = 14;
   const DOORS = { shop: 3, workshop: 9, shelter: 20 };
   const MAX_EVENTS = 200;
@@ -32,10 +37,11 @@
   function create(seed) {
     const up = DS.freshUpgrades(), st = DS.stats(up);
     const s = {
-      seed: seed >>> 0, world: DW.create(seed), x: HOME_X, y: 0, face: 'right', act: null, fall: 0,
+      seed: seed >>> 0, world: DW.create(seed), x: HOME_X, y: 0, px: HOME_X + 0.5, py: 1, vy: 0, air: false, dig: null, stun: 0,
+      thrust: false, vx: 0, face: 'right', act: null,
       light: st.lightMax, health: st.healthMax, load: Array(DW.ORE_KINDS).fill(0), silver: 0, earned: 0,
       up, items: DS.freshItems(), layers: 0, deepest: 0, ticks: 0, ended: false,
-      boulders: [], seen: new Uint8Array(W * H), events: [], acc: 0, tap: null, lastBlock: -99,
+      boulders: [], seen: new Uint8Array(W * H), events: [], acc: 0, tap: null, tapT: 0, lastBlock: -99,
     };
     reveal(s);
     return s;
@@ -61,8 +67,6 @@
     if (s.y === 0 && from >= 1) ev(s, { type: 'surface' });
   }
 
-  const start = (s, k, d, tx = s.x, ty = s.y) => { s.act = { k, t: 0, d, x0: s.x, y0: s.y, tx, ty }; };
-
   function digTicks(s, t, y) {
     const base = DW.isOre(t) ? ORE_DIG : DIG_BASE[t];
     return Math.max(3, Math.round(base * (1 + 0.12 * Math.max(0, DW.layerOf(y))) * stats(s).dig));
@@ -85,7 +89,7 @@
       if (s.ticks - s.lastBlock >= 25) { s.lastBlock = s.ticks; ev(s, { type: why, x, y }); }
       return false;
     }
-    start(s, 'dig', digTicks(s, tileAt(s, x, y), y), x, y);
+    s.dig = { x, y, t: 0, d: digTicks(s, tileAt(s, x, y), y), x0: s.x, y0: s.y };
     return true;
   }
 
@@ -101,7 +105,7 @@
     s.boulders.push({ x, y: y - 1, t: 0, fall: false, done: false });
   }
 
-  const studentIn = (s, x, y) => (s.x === x && s.y === y) || (s.act && s.act.k !== 'dig' && s.act.tx === x && s.act.ty === y);
+  const studentIn = (s, x, y) => s.x === x && s.y === y;
 
   function updateBoulders(s) {
     if (!s.boulders.length) return;
@@ -164,89 +168,123 @@
     return t;
   }
 
+  const cellX = s => Math.min(W - 1, Math.max(0, Math.floor(s.px)));
+  const cellY = s => Math.max(0, Math.floor(s.py - 0.35));
+  // Stands the student in a cell. s.x and s.y are the cell the body is in; setting them from outside moves the student there.
+  function place(s, x, y) {
+    s.x = x; s.y = y; s.px = x + 0.5; s.py = y + 1; s.vy = 0; s.air = false; s.dig = null; s.act = null;
+  }
+
   // Water bursts out of the pocket and pushes the student up to two cells away from it.
   function push(s, dx, dy) {
-    let n = 0;
-    while (n < 2 && passable(s, s.x + dx, s.y + dy)) { s.x += dx; s.y += dy; n++; }
-    start(s, 'stun', STUN);
-    s.fall = 0;
+    let x = s.x, y = s.y, n = 0;
+    while (n < 2 && passable(s, x + dx, y + dy)) { x += dx; y += dy; n++; }
+    place(s, x, y);
+    s.stun = STUN;
   }
 
-  function finish(s, a) {
-    const from = a.y0;
-    if (a.k === 'dig') {
-      if (digBlock(s, a.tx, a.ty)) return;
-      const t = breakTile(s, a.tx, a.ty, false);
-      if (t === T.WATER) {
-        push(s, a.ty > s.y ? 0 : s.x - a.tx, a.ty > s.y ? -1 : 0);
-        moved(s, from);
-      } else if (a.ty === s.y && passable(s, a.tx, a.ty)) start(s, 'walk', WALK, a.tx, a.ty);
-      return;
-    }
-    if (a.k === 'stun') return;
-    if (!passable(s, a.tx, a.ty) && !(a.tx === s.x && a.ty === s.y)) return;
-    s.x = a.tx;
-    s.y = a.ty;
-    if (a.k === 'fall') s.fall++;
-    else s.fall = 0;
-    moved(s, from);
+  function finishDig(s) {
+    const d = s.dig;
+    s.dig = null;
+    if (digBlock(s, d.x, d.y)) return;
+    const t = breakTile(s, d.x, d.y, false);
+    s.px = cellX(s) + 0.5;
+    if (t === T.WATER) push(s, d.y > s.y ? 0 : s.x - d.x, d.y > s.y ? -1 : 0);
+  }
+  // one tick of digging at (x, y): starts, goes on, or finishes
+  function digStep(s, x, y) {
+    if (s.dig && s.dig.x === x && s.dig.y === y) { if (++s.dig.t >= s.dig.d) finishDig(s); return; }
+    s.dig = null;
+    tryDig(s, x, y);
   }
 
-  function land(s) {
-    const n = s.fall, over = n - stats(s).safeFall;
-    s.fall = 0;
-    ev(s, { type: 'land', n });
-    if (over > 0) damage(s, over * FALL_DMG, 'fall');
+  const bodyTop = s => Math.floor(s.py - HH), bodyBottom = s => Math.ceil(s.py) - 1;
+  // Walks one step; false when a wall stopped it (the student then stands against the wall).
+  function moveX(s, dx) {
+    const nx = s.px + dx * WALK_V;
+    const col = Math.floor(nx + dx * HW - (dx > 0 ? EPS : 0));
+    if (passable(s, col, bodyTop(s)) && passable(s, col, bodyBottom(s))) { s.px = nx; return true; }
+    s.px = dx > 0 ? col - HW : col + 1 + HW;
+    return false;
   }
 
-  function decide(s, inp) {
-    const tap = s.tap;
-    s.tap = null;
-    const left = tap ? tap === 'left' : !!inp.left && !inp.right;
-    const right = tap ? tap === 'right' : !!inp.right && !inp.left;
-    const down = tap ? tap === 'down' : !!inp.down;
-    const up = !tap && !!inp.up;
-    const st = stats(s);
-    const onLadder = tileAt(s, s.x, s.y) === T.LADDER;
-    // the courtyard is paved over old holes: from the surface the student only goes down on purpose
-    const supported = onLadder || s.y === 0 || !passable(s, s.x, s.y + 1);
-    if (supported && s.fall > 0) land(s);
-    if (left || right) {
-      const dx = left ? -1 : 1;
-      s.face = left ? 'left' : 'right';
-      if (supported || up) {
-        if (passable(s, s.x + dx, s.y)) { start(s, 'walk', WALK, s.x + dx, s.y); return; }
-        // digging sideways needs footing: in the air the student only moves or hovers
-        if (!supported) { start(s, 'hover', 1); return; }
-        tryDig(s, s.x + dx, s.y);
-        return;
-      }
+  function land(s, v) {
+    s.air = false;
+    s.vy = 0;
+    const hard = v >= VMAX - EPS;
+    ev(s, { type: 'land', n: hard ? 6 : v > 0.15 ? 2 : 0 });
+    if (hard) damage(s, stats(s).fallDmg, 'fall');
+  }
+  // the courtyard is paved over old holes: from the surface the student only goes down on purpose
+  const paved = (s, row, down) => row === 1 && !down && s.py <= 1 + EPS;
+  const openBelow = (s, row, down) => !paved(s, row, down) && passable(s, Math.floor(s.px - HW), row) && passable(s, Math.floor(s.px + HW - EPS), row);
+
+  function moveY(s, down) {
+    const l = Math.floor(s.px - HW), r = Math.floor(s.px + HW - EPS);
+    if (s.vy < 0) {
+      const top = Math.floor(s.py + s.vy - HH), fl = passable(s, l, top), fr = passable(s, r, top);
+      if (fl && fr) { s.py += s.vy; return; }
+      s.vy = 0;
+      // a shoulder caught on the edge of an opening: slip into it
+      if (fl !== fr && (fl ? l : r) === cellX(s)) s.px = cellX(s) + 0.5;
+    } else if (s.vy > 0) {
+      const row = Math.ceil(s.py + s.vy) - 1;
+      if (row === bodyBottom(s) || openBelow(s, row, down)) { s.py += s.vy; return; }
+      const v = s.vy;
+      s.py = row;
+      land(s, v);
     }
-    if (up) {
-      if (s.y > 0 && passable(s, s.x, s.y - 1)) {
-        const ladder = onLadder || tileAt(s, s.x, s.y - 1) === T.LADDER;
-        start(s, ladder ? 'climb' : 'lev', ladder ? WALK : st.levTicks, s.x, s.y - 1);
-      } else if (!supported) start(s, 'hover', 1);
-      return;
+  }
+
+  function control(s, inp) {
+    let left = !!inp.left, right = !!inp.right, up = !!inp.up, down = !!inp.down;
+    // a tapped cell: the direction stays held until the dig is done and the student has stepped in
+    if (s.tapT > 0) { if (!s.dig) s.tapT--; if (s.tap === 'left') left = true; else if (s.tap === 'right') right = true; else if (s.tap === 'down') down = true; }
+    if (s.stun > 0) { s.stun--; left = right = up = down = false; }
+    if (left && right) left = right = false;
+    const st = stats(s), ladder = tileAt(s, s.x, s.y) === T.LADDER;
+    let digging = false;
+    s.thrust = false;
+    s.vx = 0;
+    if (up && !ladder) {
+      // holding up pushes against gravity; from the ground it starts with a small hop (not in the courtyard, where up opens doors)
+      if (s.air) { s.vy = Math.max(-st.riseMax, s.vy - GRAV - st.thrust); s.thrust = true; }
+      else if (s.y > 0) { s.air = true; s.vy = JUMP0; s.thrust = true; }
     }
-    if (down) {
+    if (down && !up && !s.air && !ladder) {
       s.face = 'down';
-      if (passable(s, s.x, s.y + 1)) {
-        const ladder = onLadder || tileAt(s, s.x, s.y + 1) === T.LADDER;
-        start(s, ladder ? 'climb' : 'glide', ladder ? WALK : GLIDE, s.x, s.y + 1);
-      } else tryDig(s, s.x, s.y + 1);
-      return;
+      const tx = cellX(s), ty = Math.round(s.py);
+      if (!passable(s, tx, ty)) { digStep(s, tx, ty); digging = true; }
+      // standing half over a hole: shuffle to its middle and drop in
+      else s.px += Math.max(-WALK_V, Math.min(WALK_V, tx + 0.5 - s.px));
+    } else if (left || right) {
+      const dx = left ? -1 : 1, d = s.dig;
+      s.face = left ? 'left' : 'right';
+      if (d && !s.air && !up && d.y === s.y && d.x === s.x + dx) { digStep(s, d.x, d.y); digging = true; }
+      else if (moveX(s, dx)) s.vx = dx;
+      // digging sideways needs footing: in the air the student only moves
+      else if (!s.air && !up) { digStep(s, cellX(s) + dx, bodyBottom(s)); digging = true; }
     }
-    if (!supported) start(s, 'fall', FALL, s.x, s.y + 1);
+    if (!digging) s.dig = null;
+    if (ladder && !s.thrust) {
+      s.air = false;
+      s.vy = up ? -WALK_V : down ? WALK_V : 0;
+      if (s.vy) moveY(s, down);
+      s.vy = 0;
+    } else {
+      if (!s.air && openBelow(s, Math.ceil(s.py + 0.01) - 1, down)) { s.air = true; s.vy = 0; }
+      if (s.air) { s.vy = Math.min(VMAX, s.vy + GRAV); moveY(s, down); }
+    }
+    const x = cellX(s), y = cellY(s);
+    if (x !== s.x || y !== s.y) { const from = s.y; s.x = x; s.y = y; moved(s, from); }
+    return digging;
   }
 
   function drain(s) {
     if (s.y < 1) return;
-    const k = s.act && s.act.k;
     let per = DRAIN.base;
-    if (k === 'lev' || k === 'hover') per += stats(s).levDrain;
-    else if (k === 'dig') per += DRAIN.dig;
-    else if (k === 'glide') per += DRAIN.glide;
+    if (s.thrust) per += stats(s).levDrain;
+    else if (s.dig) per += DRAIN.dig;
     s.light = Math.max(0, s.light - per * TICK_MS / 1000);
   }
 
@@ -264,23 +302,20 @@
     }
     ev(s, { type: 'rescue', x: s.x, y: s.y, keep, cause, lost });
     const from = s.y;
-    s.x = HOME_X;
-    s.y = 0;
-    s.act = null;
-    s.fall = 0;
-    s.tap = null;
+    place(s, HOME_X, 0);
+    s.stun = 0;
+    s.tapT = 0;
     moved(s, Math.max(1, from));
   }
 
   function tick(s, inp) {
     s.ticks++;
     updateBoulders(s);
-    if (s.act) {
-      const a = s.act;
-      a.t++;
-      if (a.t >= a.d) { s.act = null; finish(s, a); }
-    }
-    if (!s.act) decide(s, inp);
+    if (s.x !== cellX(s) || s.y !== cellY(s)) place(s, s.x, s.y);
+    control(s, inp);
+    // what the picture shows the student doing
+    const d = s.dig;
+    s.act = d ? { k: 'dig', t: d.t, d: d.d, tx: d.x, ty: d.y, x0: d.x0, y0: d.y0 } : s.stun > 0 ? { k: 'stun', t: 0, d: 1 } : null;
     drain(s);
     if (s.y >= 1 && s.health <= 0) rescue(s, false, 'health');
     else if (s.y >= 1 && s.light <= 0) rescue(s, false, 'light');
@@ -296,7 +331,7 @@
 
   // ---- commands from buttons (applied between ticks) ----
   const underground = s => s.y >= 1;
-  function tap(s, dir) { if (dir === 'left' || dir === 'right' || dir === 'down') s.tap = dir; }
+  function tap(s, dir) { if (dir === 'left' || dir === 'right' || dir === 'down') { s.tap = dir; s.tapT = TAP_TICKS; } }
 
   function useScroll(s) {
     if (!underground(s) || s.items.scroll < 1) return false;
@@ -335,14 +370,14 @@
     return true;
   }
   const doorAt = s => {
-    if (s.y !== 0 || s.act) return null;
+    if (s.y !== 0 || s.air || s.dig) return null;
     for (const k in DOORS) if (DOORS[k] === s.x) return k;
     return null;
   };
 
   const api = {
-    TICK_MS, WALK, FALL, GLIDE, WOBBLE, BOULDER_FALL, BOULDER_DMG, FALL_DMG, GAS_SHARE, LADDER_LEN, HOME_X, DOORS, DRAIN,
-    create, step, tick, reveal, stats, passable, tileAt, digTicks, digBlock, rescue, tap, useScroll, callOwl, refillLight, useFire, placeLadder, doorAt, wakeAbove,
+    TICK_MS, WALK, FALL, GLIDE, WALK_V, GRAV, VMAX, JUMP0, HW, HH, WOBBLE, BOULDER_FALL, BOULDER_DMG, GAS_SHARE, LADDER_LEN, HOME_X, DOORS, DRAIN,
+    create, step, tick, place, reveal, stats, passable, tileAt, digTicks, digBlock, rescue, tap, useScroll, callOwl, refillLight, useFire, placeLadder, doorAt, wakeAbove,
   };
   if (node) module.exports = api;
   else root.DigRules = api;

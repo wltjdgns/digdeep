@@ -62,8 +62,8 @@ const DD_EFFECT = {
   pick: (st, n) => `파는 속도 ${Math.round(100 / st.dig)}%, ${n >= 6 ? '모든' : `${DigWorld.LAYER_NAMES[DigWorld.REQ.indexOf(n) >= 0 ? DigWorld.REQ.indexOf(n) : 0]}까지의`} 바위`,
   lantern: st => `빛 ${st.lightMax}, 밝히는 거리 ${st.radius}칸`,
   bag: st => `수정 ${st.bagCap}개`,
-  cloak: st => `체력 ${st.healthMax}, ${st.safeFall}칸까지 떨어져도 괜찮음`,
-  charm: st => `떠오를 때 빛 소모 ${Math.round(st.levDrain * 10) / 10}/초`,
+  cloak: st => `체력 ${st.healthMax}, 세게 떨어질 때 피해 ${st.fallDmg}`,
+  charm: st => `더 빠르게 떠오름, 떠오를 때 빛 소모 ${Math.round(st.levDrain * 10) / 10}/초`,
 };
 const DD_ITEM_NOTE = {
   scroll: '땅속에서 읽으면 가방을 그대로 들고 안뜰로 돌아옵니다',
