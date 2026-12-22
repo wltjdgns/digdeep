@@ -92,7 +92,9 @@
 
   function digTicks(s, t, y) {
     const base = DW.isOre(t) ? ORE_DIG : DIG_BASE[t];
-    return Math.max(3, Math.round(base * (1 + 0.12 * Math.max(0, DW.layerOf(y))) * stats(s).dig));
+    // in the sky the pack's blower does the work, so its level sets the speed there
+    const speed = y < 0 ? DS.UPGRADES.pick.dig[s.up.charm] : stats(s).dig;
+    return Math.max(3, Math.round(base * (1 + 0.12 * Math.max(0, DW.layerOf(y))) * speed));
   }
 
   // Why a tile cannot be dug now: 'hard' (never), 'pick' (needs a better pick), 'full' (bag), or null.
@@ -296,16 +298,24 @@
     } else if (down && !up && !s.air && !ladder) {
       s.face = 'down';
       const tx = cellX(s), ty = Math.round(s.py);
-      if (!passable(s, tx, ty)) { digStep(s, tx, ty); digging = true; }
+      // clouds are not dug from on top: the blower opens them from below and from the side
+      if (ty < 0 && !passable(s, tx, ty)) { if (s.ticks - s.lastBlock >= 150) { s.lastBlock = s.ticks; ev(s, { type: 'skydown' }); } }
+      else if (!passable(s, tx, ty)) { digStep(s, tx, ty); digging = true; }
       // standing half over a hole: shuffle to its middle and drop in
       else s.px += Math.max(-WALK_V, Math.min(WALK_V, tx + 0.5 - s.px));
     } else if (left || right) {
       const dx = left ? -1 : 1, d = s.dig;
       s.face = left ? 'left' : 'right';
-      if (d && !s.air && !up && d.y === s.y && d.x === s.x + dx) { digStep(s, d.x, d.y); digging = true; }
+      const sky = s.py <= 0;
+      if (d && (sky || (!s.air && !up)) && d.y === s.y && d.x === s.x + dx) { digStep(s, d.x, d.y); digging = true; }
       else if (moveX(s, dx)) s.vx = dx;
-      // digging sideways needs footing: in the air the student only moves
-      else if (!s.air && !up) { digStep(s, cellX(s) + dx, bodyBottom(s)); digging = true; }
+      // digging sideways needs footing: in the air the student only moves. In the sky the blower works in flight too.
+      else if (sky || (!s.air && !up)) { digStep(s, cellX(s) + dx, bodyBottom(s)); digging = true; }
+    }
+    if (up && !ladder && !digging && s.py <= 0) {
+      // in the sky, flying up against a cloud blows it away
+      const tx = cellX(s), ty = Math.floor(s.py - HH - 0.12);
+      if (DW.inside(tx, ty) && !passable(s, tx, ty)) { s.face = 'up'; digStep(s, tx, ty); digging = true; }
     }
     if (!digging) s.dig = null;
     if (!strike) s.swing = 0;

@@ -143,7 +143,9 @@ function DC_heroPose(s, now) {
   o.dir = DC_lastDir;
   o.wear = s.y < 0 ? 'sun' : s.y >= 1 ? 'work' : 'none';
   o.gear = { pick: DC_tier(up.pick), lamp: DC_tier(up.lantern), bag: DC_tier(up.bag), suit: DC_tier(up.cloak), pack: DC_tier(up.charm) };
-  if (a && a.k === 'dig') o.dig = { u: a.t * 0.02, dir: a.ty > a.y0 ? 'down' : 'side' };
+  // in the sky the pack's blower clears clouds: the dinosaur keeps flying and a gust goes out toward the cloud
+  if (a && a.k === 'dig' && s.y < 0) { o.float = true; o.blow = [a.tx + 0.5, a.ty + 0.5]; }
+  else if (a && a.k === 'dig') o.dig = { u: a.t * 0.02, dir: a.ty > a.y0 ? 'down' : 'side' };
   else if (a && a.k === 'stun') o.stun = true;
   else if (s.air) o.float = true;
   else if (DigRules.tileAt(s, s.x, s.y) === DigWorld.T.LADDER) o.walk = s.py * Math.PI * 2;
@@ -440,6 +442,18 @@ function DC_draw(ctx, m, s, G, L, now, o) {
     if (s.inv > 0 && Math.floor(now / 70) % 2) ctx.globalAlpha = 0.45;
     DG_dino(ctx, C, pose);
     ctx.restore();
+    if (pose.blow) {
+      // the gust: a pale cone with streaks running along it
+      const hx = sx + 0.5, hy = sy + 0.45, dx = pose.blow[0] - hx, dy = pose.blow[1] - hy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(Math.atan2(uy, ux));
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.moveTo(0.2, -0.08); ctx.lineTo(len + 0.3, -0.42); ctx.lineTo(len + 0.3, 0.42); ctx.lineTo(0.2, 0.08); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.035; ctx.lineCap = 'round';
+      for (let k = 0; k < 4; k++) { const u = (t * 5 + k / 4) % 1, w = (k - 1.5) * 0.14 * (0.3 + u); ctx.beginPath(); ctx.moveTo(0.25 + u * len, w); ctx.lineTo(0.5 + u * len, w * 1.15); ctx.stroke(); }
+      ctx.restore();
+    }
     if (pose.float && !reduced && Math.random() < 0.4 && m.parts.length < DC_MAX_PARTS) DC_burst(m, sx + 0.3 + Math.random() * 0.4, sy + 0.95, [C.sparkle, C['trim-4']], 1, 0.8, now, 'spark');
   }
 

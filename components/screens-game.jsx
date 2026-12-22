@@ -107,6 +107,7 @@ function GameScreen({ initial, onQuit }) {
       else if (e.type === 'book') toast(`오래된 설계도를 찾아 은화 ${DD_num(e.value)}`);
       else if (e.type === 'gas') toast('가스가 새어 나와 램프가 흐려졌어요', 'bad');
       else if (e.type === 'water') toast('물이 쏟아져 밀려났어요', 'bad');
+      else if (e.type === 'skydown') toast('구름은 위에서 못 팝니다. 아래나 옆에서 날아가 부딪히면 바람으로 뚫려요');
       else if (e.type === 'sky') toast(`${DigWorld.SKY_NAMES[e.n]}에 올라왔어요`);
       else if (e.type === 'thin') toast('공기가 희박해 더 못 올라가요. 분사 배낭을 고치면 더 높이 갑니다');
       else if (e.type === 'storm') toast('번개 구름에 감전됐어요', 'bad');
