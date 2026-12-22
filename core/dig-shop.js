@@ -37,6 +37,8 @@
     ladder: { name: '사다리', price: 30 },
   };
   const ITEM_KEYS = ['scroll', 'fire', 'ladder'];
+  // silver from a sealed lode by layer, and from comet ice by sky band (none in the two lower bands)
+  const VEIN_VALUE = [300, 450, 650, 900, 1200, 1600, 2100, 2700], ICE_VALUE = [0, 0, 800, 1500];
   const MAX_ITEMS = 5;
   // consumables cost their base price in the first scenario, twice that in the second, and so on
   const itemPrice = (s, key) => ITEMS[key].price * (1 + Math.min(3, Math.floor((s.quest || 0) / 5)));
@@ -118,7 +120,7 @@
 
   const api = {
     ORES, UPGRADES, UPGRADE_KEYS, MAX_LEVEL, ITEMS, ITEM_KEYS, MAX_ITEMS, freshUpgrades, freshItems, stats,
-    chestBonus, bookBonus, loadCount, loadValue, upgradePrice, itemPrice, sell, buyUpgrade, buyItem, restFee, rest, REQ: DW.REQ,
+    chestBonus, bookBonus, loadCount, loadValue, VEIN_VALUE, ICE_VALUE, upgradePrice, itemPrice, sell, buyUpgrade, buyItem, restFee, rest, REQ: DW.REQ,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DigShop = api;

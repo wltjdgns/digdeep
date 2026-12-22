@@ -259,6 +259,33 @@ function DG_boulder(C) {
     x.stroke();
   });
 }
+// a sealed lode: a riveted steel shell with a gem showing through its crack
+function DG_vein(C) {
+  return DG_sprite(1, 1, 0.1, x => {
+    DG_glow(x, 0.5, 0.5, 0.62, [126, 240, 255], 0.22);
+    x.fillStyle = DG_lin(x, 0, 0.1, 0, 0.92, [[0, C['iron-light']], [1, C.iron]]);
+    DG_poly(x, [0.3, 0.08, 0.7, 0.08, 0.92, 0.3, 0.92, 0.7, 0.7, 0.92, 0.3, 0.92, 0.08, 0.7, 0.08, 0.3]); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 0.035; x.stroke();
+    x.fillStyle = DG_css([126, 240, 255]);
+    DG_poly(x, [0.5, 0.24, 0.66, 0.46, 0.5, 0.78, 0.34, 0.46]); x.fill();
+    x.fillStyle = 'rgba(255,255,255,0.75)';
+    DG_poly(x, [0.5, 0.24, 0.58, 0.46, 0.5, 0.52, 0.42, 0.46]); x.fill();
+    x.fillStyle = DG_css(C.gold);
+    for (const [px, py] of [[0.3, 0.2], [0.7, 0.2], [0.2, 0.5], [0.8, 0.5], [0.3, 0.8], [0.7, 0.8]]) { x.beginPath(); x.arc(px, py, 0.035, 0, 7); x.fill(); }
+  });
+}
+// comet ice: hard blue-white blocks in the upper clouds
+function DG_ice() {
+  return DG_sprite(1, 1, 0.1, x => {
+    x.fillStyle = DG_lin(x, 0, 0, 0, 1, [[0, [226, 250, 255]], [1, [110, 190, 235]]]);
+    x.beginPath(); x.roundRect(0.02, 0.02, 0.96, 0.96, 0.12); x.fill();
+    x.strokeStyle = 'rgba(40,80,140,0.55)'; x.lineWidth = 0.03; x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = 0.04;
+    x.beginPath(); x.moveTo(0.16, 0.34); x.lineTo(0.4, 0.14); x.moveTo(0.2, 0.52); x.lineTo(0.3, 0.44); x.stroke();
+    x.strokeStyle = 'rgba(40,80,140,0.35)'; x.lineWidth = 0.02;
+    x.beginPath(); x.moveTo(0.55, 0.3); x.lineTo(0.7, 0.55); x.lineTo(0.6, 0.8); x.moveTo(0.7, 0.55); x.lineTo(0.88, 0.6); x.stroke();
+  });
+}
 function DG_chest(C) {
   return DG_sprite(1, 1, 0.1, x => {
     DG_glow(x, 0.5, 0.6, 0.6, C.gold, 0.18);
@@ -642,7 +669,7 @@ function DG_build() {
     wall: DG_pattern(x, DG_texBrick(DG_mix(C['vault-wall'], DG_BLACK, 0.4), C['vault-wall'], DG_mix(C['vault-wall'], C['vault-trim'], 0.35), 502)),
     brick: DG_pattern(x, DG_texBrick(C['stone-deep'], C['stone-dark'], C.stone, 503)),
     cobble: DG_pattern(x, DG_texRock(C['cobble-dark'], C.cobble, C['cobble-light'], 504, 60)),
-    boulder: DG_boulder(C), chest: DG_chest(C), book: DG_book(C), star: DG_star(C), ladder: DG_ladder(C),
+    boulder: DG_boulder(C), chest: DG_chest(C), vein: DG_vein(C), ice: DG_ice(), book: DG_book(C), star: DG_star(C), ladder: DG_ladder(C),
     cracks: [0, 1, 2].map(DG_cracks), grass: [0, 1, 2].map(v => DG_grass(C, v)),
     dust: DG_dot(C.puff), spark: DG_dot(C.sparkle), twinkle: DG_twinkle(),
     cloud: DG_cloud([232, 226, 255], [150, 140, 214], false), storm: DG_cloud([110, 104, 150], [52, 48, 84], true),

@@ -101,6 +101,7 @@
     if (t === T.BEDROCK || t === T.WALL || !DW.inside(x, y)) return 'hard';
     if (t === T.AIR || t === T.LADDER) return 'hard';
     if (t === T.STAR && !(s.beaten & 8)) return 'guard';
+    if (t === T.VEIN || t === T.ICE) return 'blast';
     if (boulderAt(s, x, y)) return 'hard';
     if (t === T.ROCK && s.up.pick < DW.REQ[Math.max(0, DW.layerOf(y))]) return 'pick';
     if (DW.isOre(t) && loadCount(s) >= stats(s).bagCap) return 'full';
@@ -178,6 +179,10 @@
       s.silver += value;
       s.earned += value;
       ev(s, { type: t === T.CHEST ? 'chest' : 'book', x, y, value });
+    } else if (t === T.VEIN || t === T.ICE) {
+      // the row of ice that closes the top of the sky is only a way through
+      const value = t === T.VEIN ? DS.VEIN_VALUE[L] : -y === DW.ICE_ROW ? 0 : DS.ICE_VALUE[Math.max(0, DW.skyBand(y))];
+      if (value) { s.silver += value; s.earned += value; ev(s, { type: 'vein', x, y, value, sky: t === T.ICE }); }
     } else if (t === T.STAR) {
       const first = !s.ended;
       s.ended = true;
@@ -526,16 +531,16 @@
     s.light = max;
     return true;
   }
-  // Clears the 3 x 3 around the student (not bedrock or vault walls), taking what was there.
+  // Clears the 3 x 3 around the student (not bedrock or vault walls), taking what was there. Works in the sky too.
   function useFire(s) {
-    if (!underground(s) || s.items.fire < 1) return false;
+    if (!away(s) || s.items.fire < 1) return false;
     s.items = { ...s.items, fire: s.items.fire - 1 };
     ev(s, { type: 'fire', x: s.x, y: s.y });
     if (s.boss && !s.boss.hide && Math.hypot(s.boss.x - s.px, s.boss.y - s.py) < 2.6) hurtBoss(s, FIRE_DMG);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const x = s.x + dx, y = s.y + dy, t = tileAt(s, x, y);
-        if (y < 1 || !DW.inside(x, y) || t === T.AIR || t === T.LADDER || t === T.BEDROCK || t === T.WALL) continue;
+        if (y === 0 || !DW.inside(x, y) || t === T.AIR || t === T.LADDER || t === T.BEDROCK || t === T.WALL) continue;
         s.boulders = s.boulders.filter(b => !(b.x === x && b.y === y));
         breakTile(s, x, y, true);
       }

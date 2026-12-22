@@ -3,7 +3,10 @@
 (function (root) {
   'use strict';
   const W = 24, H = 400, LAYER_ROWS = 50, LAYERS = 8, SKY = 150, SKY_FLOOR = 9, SKY_BAND = 35, SKY_BANDS = 4;
-  const T = { AIR: 0, SOFT: 1, HARD: 2, ROCK: 3, BEDROCK: 4, WATER: 5, GAS: 6, BOULDER: 7, CHEST: 8, BOOK: 9, STAR: 10, LADDER: 11, WALL: 12, CLOUD: 13, STORM: 14, ORE: 16 };
+  const T = { AIR: 0, SOFT: 1, HARD: 2, ROCK: 3, BEDROCK: 4, WATER: 5, GAS: 6, BOULDER: 7, CHEST: 8, BOOK: 9, STAR: 10, LADDER: 11, WALL: 12, CLOUD: 13, STORM: 14, VEIN: 15, ORE: 16, ICE: 30 };
+  // Sealed finds: the pick cannot break them, only explosives. VEIN is a sealed lode underground; ICE is comet ice in the
+  // upper clouds, and one row of it closes the way to the top band of the sky.
+  const VEIN_P = 0.0014, ICE_ROW = SKY_FLOOR + 3 * SKY_BAND;
   const ORE_KINDS = 14, SKY_ORE = 10;
   const SKY_NAMES = ['낮은 구름', '무지개 구름', '별똥 구름', '혜성 길'];
   // per sky band: how often a block holds a cloud bank, and the finds in it
@@ -96,13 +99,14 @@
   function genSky(seed, y, row) {
     const a = -y, band = skyBand(y);
     if (band < 0 || a > SKY - 2) return row;
+    if (a === ICE_ROW) return row.fill(T.ICE);
     const by = Math.floor(a / 3), part = a % 3, shift = (by % 2) * 2, G = SKY_GEN[band];
     if (part === 0) return row;
     for (let x = 0; x < W; x++) {
       const bx = Math.floor((x + shift) / 4), ix = (x + shift) % 4;
       if (rnd(seed, bx, by, 21) >= G.p || (part === 2 && (ix === 0 || ix === 3))) continue;
       const q = rnd(seed, x, a, 22);
-      row[x] = q < 0.24 ? T.ORE + pickKind(G.kinds, rnd(seed, x, a, 23)) : band >= 1 && q < 0.31 ? T.STORM : T.CLOUD;
+      row[x] = q < 0.24 ? T.ORE + pickKind(G.kinds, rnd(seed, x, a, 23)) : band >= 1 && q < 0.31 ? T.STORM : band >= 2 && q < 0.36 ? T.ICE : T.CLOUD;
     }
     return row;
   }
@@ -130,7 +134,8 @@
       else if (y >= 3 && r < (a += G.gas)) row[x] = T.GAS;
       else {
         const q = rnd(seed, x, y, 3), rockShare = G.rock[0] + (G.rock[1] - G.rock[0]) * (d / LAYER_ROWS);
-        row[x] = y <= 2 ? T.SOFT : q < rockShare ? T.ROCK : q < rockShare + G.hard ? T.HARD : T.SOFT;
+        // (a sealed lode takes the place of plain ground, drawn on its own so nothing else moves)
+        row[x] = y <= 2 ? T.SOFT : y >= 12 && !deep && rnd(seed, x, y, 5) < VEIN_P ? T.VEIN : q < rockShare ? T.ROCK : q < rockShare + G.hard ? T.HARD : T.SOFT;
       }
     }
     return row;
@@ -154,7 +159,7 @@
   }
 
   const api = {
-    W, H, LAYER_ROWS, LAYERS, SKY, SKY_FLOOR, SKY_BAND, SKY_BANDS, SKY_NAMES, SKY_ORE, skyBand, T, ORE_KINDS, VAULT, ARENAS, arenaOf, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P,
+    W, H, LAYER_ROWS, LAYERS, SKY, SKY_FLOOR, SKY_BAND, SKY_BANDS, SKY_NAMES, SKY_ORE, skyBand, T, ORE_KINDS, VAULT, ARENAS, arenaOf, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P, VEIN_P, ICE_ROW,
     isOre, hash, layerOf, layerTop, safeCol, bedAt, genRow, create, row, inside, original, tile, setTile,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

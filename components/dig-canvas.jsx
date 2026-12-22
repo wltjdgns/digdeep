@@ -68,6 +68,7 @@ function DC_events(m, events, now, G, reduced) {
     else if (e.type === 'crush') { m.shakeAt = now; m.hurtAt = now; DC_burst(m, cx, cy - 0.5, [C.boulder, C['boulder-dark']], n(12), 5, now); DC_burst(m, cx, cy, [C.puff], n(5), 1.2, now, 'dust'); }
     else if (e.type === 'thud') { m.shakeAt = now - 180; DC_burst(m, cx, cy + 0.5, [C.puff, C['puff-dark']], n(7), 1.4, now, 'dust'); }
     else if (e.type === 'hurt') m.hurtAt = now;
+    else if (e.type === 'vein') { m.pops.push({ x: cx, y: cy - 0.25, text: '+' + e.value, col: DG_css(C.gold), t0: now, big: true }); DC_burst(m, cx, cy, [C.gold, C.sparkle, C.white], n(20), 5, now, 'spark'); }
     else if (e.type === 'bosshit') { m.pops.push({ x: e.x, y: e.y - 0.3, text: '-' + e.n, col: DG_css(e.weak ? C.gold : C.white), t0: now }); DC_burst(m, e.x, e.y, [C.sparkle, C.white], n(6), 4, now, 'spark'); }
     else if (e.type === 'bossdown') { m.shakeAt = now; m.flashAt = now; DC_burst(m, e.x, e.y, [C.lantern, C.sparkle, C.gold], n(40), 9, now, 'spark'); DC_burst(m, e.x, e.y, [C.puff, C['puff-dark']], n(16), 2.4, now, 'dust'); }
     else if (e.type === 'slam') { m.shakeAt = now; DC_burst(m, cx, cy + 0.5, [C.puff, C['puff-dark']], n(14), 3, now, 'dust'); }
@@ -306,7 +307,7 @@ function DC_draw(ctx, m, s, G, L, now, o) {
     for (let y = Math.max(-DW.SKY, Math.floor(cy) - 1); y <= Math.min(-1, Math.floor(cy + L.vh) + 1); y++) for (let x = 0; x < DW.W; x++) {
       const tl = DW.tile(s.world, x, y);
       if (!tl) continue;
-      DG_put(ctx, tl === TT.STORM ? G.storm : G.cloud, x, y);
+      DG_put(ctx, tl === TT.ICE ? G.ice : tl === TT.STORM ? G.storm : G.cloud, x, y);
       if (DW.isOre(tl)) {
         DG_put(ctx, G.ores[tl - TT.ORE].spr, x, y - 0.08);
         if (!reduced) { ctx.globalCompositeOperation = 'lighter'; DG_glow(ctx, x + 0.5, y + 0.45, 0.5, G.ores[tl - TT.ORE].m, 0.18 + Math.sin(t * 2 + x + y) * 0.08); ctx.globalCompositeOperation = 'source-over'; }
@@ -373,6 +374,7 @@ function DC_draw(ctx, m, s, G, L, now, o) {
       glints.push(x, y, 0);
     } else if (DW.isOre(tl)) { DG_put(ctx, G.ores[tl - TT.ORE].spr, x, y); glints.push(x, y, tl - TT.ORE + 1); }
     else if (tl === TT.CHEST) DG_put(ctx, G.chest, x, y);
+    else if (tl === TT.VEIN) { DG_put(ctx, G.vein, x, y); glints.push(x, y, 0); }
     else if (tl === TT.BOOK) DG_put(ctx, G.book, x, y);
     else if (tl === TT.BOULDER) {
       let moving = false;

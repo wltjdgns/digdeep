@@ -4,7 +4,7 @@ const GS_TOAST_MS = 2400;
 const GS_HUD_MS = 120;
 const GS_PRICES = { owl: CoinRules.price('digdeep', 'owl'), light: CoinRules.price('digdeep', 'light') };
 const GS_DOORS = { shop: '수정 상점', workshop: '도구 공방', shelter: '쉼터' };
-const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', guard: '별 지킴이를 물리쳐야 가져갈 수 있어요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
+const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', guard: '별 지킴이를 물리쳐야 가져갈 수 있어요', blast: '곡괭이로는 못 깹니다. 폭약을 터뜨려야 해요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
 const GS_RESCUE = { light: '램프가 꺼져 익룡 친구가 마당으로 데려왔어요', health: '많이 다쳐서 익룡 친구가 마당으로 데려왔어요', owl: '익룡 친구가 마당으로 데려다주었어요', scroll: '신호탄을 쏘고 마당으로 돌아왔어요' };
 
 const GS_button = {
@@ -101,6 +101,7 @@ function GameScreen({ initial, onQuit }) {
         toast(GS_RESCUE[e.cause] + (lost ? ` · 수정 ${lost}개를 잃었어요` : ''), e.keep ? null : 'bad');
         if (!e.keep) toast('쉼터에서 빛과 체력을 채우고 가요');
       } else if (GS_BLOCK[e.type]) toast(GS_BLOCK[e.type]);
+      else if (e.type === 'vein') toast(`${e.sky ? '혜성 얼음' : '봉인된 원석'}을 깨뜨려 은화 ${DD_num(e.value)}`, 'coin');
       else if (e.type === 'chest') toast(`오래된 상자에서 은화 ${DD_num(e.value)}`);
       else if (e.type === 'book') toast(`오래된 설계도를 찾아 은화 ${DD_num(e.value)}`);
       else if (e.type === 'gas') toast('가스가 새어 나와 램프가 흐려졌어요', 'bad');
@@ -308,7 +309,7 @@ function GameScreen({ initial, onQuit }) {
       }}>
         {door && <DK_Action id="enter" label={`${GS_DOORS[door]} 들어가기`} count="" onClick={openDoor} />}
         {away && <DK_Action id="scroll" label="신호탄" count={s.items.scroll} disabled={!s.items.scroll} onClick={use(DigRules.useScroll)} />}
-        {under && <DK_Action id="fire" label="폭약" count={s.items.fire} disabled={!s.items.fire} onClick={use(DigRules.useFire)} />}
+        {away && <DK_Action id="fire" label="폭약" count={s.items.fire} disabled={!s.items.fire} onClick={use(DigRules.useFire)} />}
         {under && <DK_Action id="ladder" label="사다리" count={s.items.ladder} disabled={!s.items.ladder || DigRules.tileAt(s, s.x, s.y) !== DigWorld.T.AIR} onClick={use(DigRules.placeLadder)} />}
         {away && <DK_Action id="light" label="램프 채우기" coin={GS_PRICES.light} disabled={spending || coins < GS_PRICES.light || s.light >= st.lightMax} onClick={() => help('light')} />}
         {away && <DK_Action id="owl" label="익룡 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
