@@ -63,10 +63,10 @@ const DD_EFFECT = {
   lantern: st => `빛 ${st.lightMax}, 밝히는 거리 ${st.radius}칸`,
   bag: st => `수정 ${st.bagCap}개`,
   cloak: st => `체력 ${st.healthMax}, 세게 떨어질 때 피해 ${st.fallDmg}`,
-  charm: st => `더 빠르게 떠오름, 떠오를 때 빛 소모 ${Math.round(st.levDrain * 10) / 10}/초`,
+  charm: st => `하늘 ${st.ceiling} m까지, 떠오를 때 빛 소모 ${Math.round(st.levDrain * 10) / 10}/초`,
 };
 const DD_ITEM_NOTE = {
-  scroll: '땅속에서 쏘면 가방을 그대로 들고 마당으로 돌아옵니다',
+  scroll: '땅속이나 하늘에서 쏘면 가방을 그대로 들고 마당으로 돌아옵니다',
   fire: '주위 3×3칸을 한 번에 부숩니다 (암반 제외)',
   ladder: '선 자리부터 위로 빈칸 6칸까지 사다리를 놓습니다',
 };

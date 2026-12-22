@@ -1,9 +1,13 @@
-// The ground under the school: a 24 x 400 tile grid generated row by row from a seed, plus the player's changes (diff).
+// The ground: a 24 x 400 tile grid generated row by row from a seed, plus the player's changes (diff).
+// Above it the sky: rows -1 (just over the yard) up to -SKY, with cloud banks that hold sky finds.
 (function (root) {
   'use strict';
-  const W = 24, H = 400, LAYER_ROWS = 50, LAYERS = 8;
-  const T = { AIR: 0, SOFT: 1, HARD: 2, ROCK: 3, BEDROCK: 4, WATER: 5, GAS: 6, BOULDER: 7, CHEST: 8, BOOK: 9, STAR: 10, LADDER: 11, WALL: 12, ORE: 16 };
-  const ORE_KINDS = 10;
+  const W = 24, H = 400, LAYER_ROWS = 50, LAYERS = 8, SKY = 150, SKY_FLOOR = 9, SKY_BAND = 35, SKY_BANDS = 4;
+  const T = { AIR: 0, SOFT: 1, HARD: 2, ROCK: 3, BEDROCK: 4, WATER: 5, GAS: 6, BOULDER: 7, CHEST: 8, BOOK: 9, STAR: 10, LADDER: 11, WALL: 12, CLOUD: 13, STORM: 14, ORE: 16 };
+  const ORE_KINDS = 14, SKY_ORE = 10;
+  const SKY_NAMES = ['낮은 구름', '무지개 구름', '별똥 구름', '혜성 길'];
+  // per sky band: how often a block holds a cloud bank, and the finds in it
+  const SKY_GEN = [{ p: 0.22, kinds: [[10, 1]] }, { p: 0.19, kinds: [[10, 2], [11, 3]] }, { p: 0.17, kinds: [[11, 2], [12, 3]] }, { p: 0.15, kinds: [[12, 2], [13, 3]] }];
   const isOre = t => t >= T.ORE && t < T.ORE + ORE_KINDS;
   const VAULT = { top: 389, bottom: 398, left: 6, right: 17, door: [11, 12], star: [11, 397] };
   // pick level needed to break rock in each layer (layer 1+ starts with a two-row band of that rock)
@@ -77,9 +81,27 @@
     return false;
   }
 
+  // which cloud band a sky row is in (0 lowest), or -1 below the clouds
+  const skyBand = y => (-y < SKY_FLOOR ? -1 : Math.min(SKY_BANDS - 1, Math.floor((-y - SKY_FLOOR) / SKY_BAND)));
+  // Cloud banks sit in 4 x 3 blocks, staggered from one block row to the next: a full row of cloud with a bump on top.
+  function genSky(seed, y, row) {
+    const a = -y, band = skyBand(y);
+    if (band < 0 || a > SKY - 2) return row;
+    const by = Math.floor(a / 3), part = a % 3, shift = (by % 2) * 2, G = SKY_GEN[band];
+    if (part === 0) return row;
+    for (let x = 0; x < W; x++) {
+      const bx = Math.floor((x + shift) / 4), ix = (x + shift) % 4;
+      if (rnd(seed, bx, by, 21) >= G.p || (part === 2 && (ix === 0 || ix === 3))) continue;
+      const q = rnd(seed, x, a, 22);
+      row[x] = q < 0.24 ? T.ORE + pickKind(G.kinds, rnd(seed, x, a, 23)) : band >= 1 && q < 0.31 ? T.STORM : T.CLOUD;
+    }
+    return row;
+  }
+
   function genRow(seed, y) {
     const row = new Uint8Array(W);
-    if (y <= 0) return row;
+    if (y < 0) return genSky(seed, y, row);
+    if (y === 0) return row;
     if (y >= H - 1) return row.fill(T.BEDROCK);
     const L = layerOf(y), d = y - layerTop(L), G = GEN[L];
     const deep = L === LAYERS - 1 && y >= VAULT.top - 9;
@@ -108,7 +130,7 @@
   // world = { seed, rows: [] cache, diff: Map(index -> tile) }
   const create = (seed, diff) => ({ seed: seed >>> 0, rows: [], diff: diff || new Map() });
   const row = (w, y) => w.rows[y] || (w.rows[y] = genRow(w.seed, y));
-  const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+  const inside = (x, y) => x >= 0 && x < W && y >= -SKY && y < H;
   const original = (w, x, y) => (inside(x, y) ? row(w, y)[x] : T.BEDROCK);
   function tile(w, x, y) {
     if (!inside(x, y)) return T.BEDROCK;
@@ -123,7 +145,7 @@
   }
 
   const api = {
-    W, H, LAYER_ROWS, LAYERS, T, ORE_KINDS, VAULT, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P,
+    W, H, LAYER_ROWS, LAYERS, SKY, SKY_FLOOR, SKY_BAND, SKY_BANDS, SKY_NAMES, SKY_ORE, skyBand, T, ORE_KINDS, VAULT, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P,
     isOre, hash, layerOf, layerTop, safeCol, bedAt, genRow, create, row, inside, original, tile, setTile,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

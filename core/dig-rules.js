@@ -15,10 +15,10 @@
   const WALK_V = 0.1, GRAV = 0.00857, VMAX = 0.3, JUMP0 = -0.043, TAP_TICKS = 10;
   // rough ticks per tile, for planning (tests/dig-bot.cjs)
   const WALK = 10, FALL = 4, GLIDE = 4, STUN = 25;
-  const DIG_BASE = { [T.SOFT]: 12, [T.HARD]: 22, [T.ROCK]: 34, [T.BOULDER]: 30, [T.CHEST]: 20, [T.BOOK]: 20, [T.STAR]: 40, [T.WATER]: 14, [T.GAS]: 14 };
+  const DIG_BASE = { [T.SOFT]: 12, [T.HARD]: 22, [T.ROCK]: 34, [T.BOULDER]: 30, [T.CHEST]: 20, [T.BOOK]: 20, [T.STAR]: 40, [T.WATER]: 14, [T.GAS]: 14, [T.CLOUD]: 5, [T.STORM]: 5 };
   const ORE_DIG = 22;
   const DRAIN = { base: 1, dig: 0.5, glide: 0.5 };
-  const WOBBLE = 35, BOULDER_FALL = 5, BOULDER_DMG = 35, GAS_SHARE = 0.25, LADDER_LEN = 6;
+  const WOBBLE = 35, BOULDER_FALL = 5, BOULDER_DMG = 35, STORM_DMG = 15, THIN = 8, SKY_DRAIN = 20, GAS_SHARE = 0.25, LADDER_LEN = 6;
   const HOME_X = 14;
   const DOORS = { shop: 3, workshop: 9, shelter: 20 };
   const MAX_EVENTS = 200;
@@ -41,7 +41,7 @@
       thrust: false, vx: 0, face: 'right', act: null,
       light: st.lightMax, health: st.healthMax, load: Array(DW.ORE_KINDS).fill(0), silver: 0, earned: 0,
       up, items: DS.freshItems(), layers: 0, deepest: 0, ticks: 0, ended: false,
-      boulders: [], seen: new Uint8Array(W * H), events: [], acc: 0, tap: null, tapT: 0, lastBlock: -99,
+      boulders: [], seen: new Uint8Array(W * H), sky: 0, high: 0, lastThin: -99, events: [], acc: 0, tap: null, tapT: 0, lastBlock: -99,
     };
     reveal(s);
     return s;
@@ -64,7 +64,12 @@
     if (s.y > s.deepest) s.deepest = s.y;
     const L = DW.layerOf(s.y);
     if (L >= 0 && !(s.layers & (1 << L))) { s.layers |= 1 << L; ev(s, { type: 'layer', n: L }); }
-    if (s.y === 0 && from >= 1) ev(s, { type: 'surface' });
+    if (s.y === 0 && from !== 0) ev(s, { type: 'surface' });
+    if (s.y < 0) {
+      if (-s.y > s.high) s.high = -s.y;
+      const b = DW.skyBand(s.y);
+      if (b >= 0 && !(s.sky & (1 << b))) { s.sky |= 1 << b; ev(s, { type: 'sky', n: b }); }
+    }
   }
 
   function digTicks(s, t, y) {
@@ -163,13 +168,17 @@
       ev(s, { type: 'gas', x, y });
     } else if (t === T.WATER && !blast) {
       ev(s, { type: 'water', x, y });
+    } else if (t === T.STORM && !blast) {
+      damage(s, STORM_DMG, 'storm');
+      s.stun = STUN;
+      ev(s, { type: 'storm', x, y });
     }
     wakeAbove(s, x, y);
     return t;
   }
 
   const cellX = s => Math.min(W - 1, Math.max(0, Math.floor(s.px)));
-  const cellY = s => Math.max(0, Math.floor(s.py - 0.35));
+  const cellY = s => Math.floor(s.py - 0.35);
   // Stands the student in a cell. s.x and s.y are the cell the body is in; setting them from outside moves the student there.
   function place(s, x, y) {
     s.x = x; s.y = y; s.px = x + 0.5; s.py = y + 1; s.vy = 0; s.air = false; s.dig = null; s.act = null;
@@ -247,9 +256,12 @@
     s.thrust = false;
     s.vx = 0;
     if (up && !ladder) {
-      // holding up pushes against gravity; from the ground it starts with a small hop (not in the courtyard, where up opens doors)
-      if (s.air) { s.vy = Math.max(-st.riseMax, s.vy - GRAV - st.thrust); s.thrust = true; }
-      else if (s.y > 0) { s.air = true; s.vy = JUMP0; s.thrust = true; }
+      // holding up pushes against gravity; from the ground it starts with a small hop
+      // the pack fades out over the last few tiles under its ceiling: higher needs a better pack
+      const k = Math.max(0, Math.min(1, (st.ceiling - (1 - s.py)) / THIN));
+      if (k < 1 && s.ticks - s.lastThin >= 150) { s.lastThin = s.ticks; ev(s, { type: 'thin' }); }
+      if (s.air) { s.vy = Math.max(-st.riseMax, s.vy - (GRAV + st.thrust) * k); s.thrust = k > 0; }
+      else { s.air = true; s.vy = JUMP0; s.thrust = true; }
     }
     if (down && !up && !s.air && !ladder) {
       s.face = 'down';
@@ -281,9 +293,10 @@
   }
 
   function drain(s) {
-    if (s.y < 1) return;
+    if (s.y === 0) return;
     let per = DRAIN.base;
-    if (s.thrust) per += stats(s).levDrain;
+    // flying costs more the higher it is
+    if (s.thrust) per += stats(s).levDrain * (s.y < 0 ? 1 - s.y / SKY_DRAIN : 1);
     else if (s.dig) per += DRAIN.dig;
     s.light = Math.max(0, s.light - per * TICK_MS / 1000);
   }
@@ -305,7 +318,7 @@
     place(s, HOME_X, 0);
     s.stun = 0;
     s.tapT = 0;
-    moved(s, Math.max(1, from));
+    moved(s, from || 1);
   }
 
   function tick(s, inp) {
@@ -317,8 +330,8 @@
     const d = s.dig;
     s.act = d ? { k: 'dig', t: d.t, d: d.d, tx: d.x, ty: d.y, x0: d.x0, y0: d.y0 } : s.stun > 0 ? { k: 'stun', t: 0, d: 1 } : null;
     drain(s);
-    if (s.y >= 1 && s.health <= 0) rescue(s, false, 'health');
-    else if (s.y >= 1 && s.light <= 0) rescue(s, false, 'light');
+    if (s.y !== 0 && s.health <= 0) rescue(s, false, 'health');
+    else if (s.y !== 0 && s.light <= 0) rescue(s, false, 'light');
   }
 
   const NO_INPUT = {};
@@ -330,19 +343,19 @@
   }
 
   // ---- commands from buttons (applied between ticks) ----
-  const underground = s => s.y >= 1;
+  const underground = s => s.y >= 1, away = s => s.y !== 0;
   function tap(s, dir) { if (dir === 'left' || dir === 'right' || dir === 'down') { s.tap = dir; s.tapT = TAP_TICKS; } }
 
   function useScroll(s) {
-    if (!underground(s) || s.items.scroll < 1) return false;
+    if (!away(s) || s.items.scroll < 1) return false;
     s.items = { ...s.items, scroll: s.items.scroll - 1 };
     rescue(s, true, 'scroll');
     return true;
   }
-  const callOwl = s => (underground(s) ? (rescue(s, true, 'owl'), true) : false);
+  const callOwl = s => (away(s) ? (rescue(s, true, 'owl'), true) : false);
   function refillLight(s) {
     const max = stats(s).lightMax;
-    if (!underground(s) || s.light >= max) return false;
+    if (!away(s) || s.light >= max) return false;
     s.light = max;
     return true;
   }
@@ -376,7 +389,7 @@
   };
 
   const api = {
-    TICK_MS, WALK, FALL, GLIDE, WALK_V, GRAV, VMAX, JUMP0, HW, HH, WOBBLE, BOULDER_FALL, BOULDER_DMG, GAS_SHARE, LADDER_LEN, HOME_X, DOORS, DRAIN,
+    TICK_MS, WALK, FALL, GLIDE, WALK_V, GRAV, VMAX, JUMP0, HW, HH, WOBBLE, BOULDER_FALL, BOULDER_DMG, STORM_DMG, GAS_SHARE, LADDER_LEN, HOME_X, DOORS, DRAIN,
     create, step, tick, place, reveal, stats, passable, tileAt, digTicks, digBlock, rescue, tap, useScroll, callOwl, refillLight, useFire, placeLadder, doorAt, wakeAbove,
   };
   if (node) module.exports = api;

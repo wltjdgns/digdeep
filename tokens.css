@@ -144,6 +144,11 @@
   --ore-7: #FF9EDF; --ore-7d: #C2559E; --ore-7l: #FFE0F5;
   --ore-8: #FF4F60; --ore-8d: #A8202E; --ore-8l: #FFB3BA;
   --ore-9: #FFB347; --ore-9d: #D9531E; --ore-9l: #FFF6D6;
+  /* 하늘에서 캐는 네 가지 */
+  --ore-10: #EAF2FF; --ore-10d: #9FB4D8; --ore-10l: #FFFFFF;
+  --ore-11: #FF8FD0; --ore-11d: #8E6BE0; --ore-11l: #FFF1A8;
+  --ore-12: #FFE37A; --ore-12d: #D99A2B; --ore-12l: #FFFBE0;
+  --ore-13: #7EF0FF; --ore-13d: #2E9FC9; --ore-13l: #E6FFFF;
 
   --font-display: "IBM Plex Sans KR", "Pretendard", sans-serif;
   --font-body:    "IBM Plex Sans KR", "Pretendard", sans-serif;

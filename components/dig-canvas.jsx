@@ -33,6 +33,7 @@ function DC_lightRadius(s) {
 function DC_tileColors(G, t, y) {
   const P = G.palettes[Math.max(0, DigWorld.layerOf(y))], TT = DigWorld.T, C = G.C;
   if (DigWorld.isOre(t)) { const o = G.ores[t - TT.ORE]; return [o.m, o.l, P.b]; }
+  if (t === TT.CLOUD || t === TT.STORM) return [[232, 226, 255], [190, 182, 235], [255, 255, 255]];
   if (t === TT.BOULDER) return [C.boulder, C['boulder-dark'], C['boulder-light']];
   if (t === TT.WATER) return [C.water, C['water-light'], P.b];
   if (t === TT.GAS) return [C.gas, C['gas-light'], P.b];
@@ -63,6 +64,7 @@ function DC_events(m, events, now, G, reduced) {
       DC_burst(m, cx, cy, [C.gold, C.sparkle], n(14), 3.6, now, 'spark');
     } else if (e.type === 'gas') DC_burst(m, cx, cy, [C.gas, C['gas-light']], n(12), 1.6, now, 'dust');
     else if (e.type === 'water') DC_burst(m, cx, cy, [C.water, C['water-light']], n(18), 5.6, now);
+    else if (e.type === 'storm') { m.shakeAt = now; m.flashAt = now; DC_burst(m, cx, cy, [[255, 240, 170], C.sparkle], n(16), 5, now, 'spark'); }
     else if (e.type === 'crush') { m.shakeAt = now; m.hurtAt = now; DC_burst(m, cx, cy - 0.5, [C.boulder, C['boulder-dark']], n(12), 5, now); DC_burst(m, cx, cy, [C.puff], n(5), 1.2, now, 'dust'); }
     else if (e.type === 'thud') { m.shakeAt = now - 180; DC_burst(m, cx, cy + 0.5, [C.puff, C['puff-dark']], n(7), 1.4, now, 'dust'); }
     else if (e.type === 'hurt') m.hurtAt = now;
@@ -230,8 +232,31 @@ function DC_draw(ctx, m, s, G, L, now, o) {
   // the courtyard and its sky
   if (cy < 1) {
     ctx.fillStyle = DG_css(C.sky);
-    ctx.fillRect(cx, cy, L.vw, 1 - cy);
+    ctx.fillRect(cx, Math.max(cy, DT_STRIP.y - 0.02), L.vw, 1 - cy);
+    if (cy < DT_STRIP.y) {
+      // the open sky above: darker the higher it goes, with stars
+      ctx.fillStyle = DG_lin(ctx, 0, -DW.SKY, 0, DT_STRIP.y, [[0, [6, 8, 30]], [0.6, DG_mix([6, 8, 30], C.sky, 0.6)], [1, C.sky]]);
+      ctx.fillRect(cx, cy, L.vw, DT_STRIP.y - cy);
+      ctx.fillStyle = '#fff';
+      for (let y = Math.floor(cy); y < DT_STRIP.y; y++) for (let x = Math.floor(cx); x <= cx + L.vw; x++) {
+        const h = DG_hash(x * 7 + 3, y * 5 + 1);
+        if (h % 7) continue;
+        ctx.globalAlpha = 0.35 + ((h >>> 4) % 5) * 0.12 + (reduced ? 0 : Math.sin(t * 2 + h) * 0.12);
+        ctx.beginPath(); ctx.arc(x + ((h >>> 8) % 100) / 100, y + ((h >>> 16) % 100) / 100, 0.02 + ((h >>> 12) % 3) * 0.012, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     ctx.drawImage(G.strip, DT_STRIP.x, DT_STRIP.y, DT_STRIP.w, DT_STRIP.h);
+    // cloud banks and what they hold
+    for (let y = Math.max(-DW.SKY, Math.floor(cy) - 1); y <= Math.min(-1, Math.floor(cy + L.vh) + 1); y++) for (let x = 0; x < DW.W; x++) {
+      const tl = DW.tile(s.world, x, y);
+      if (!tl) continue;
+      DG_put(ctx, tl === TT.STORM ? G.storm : G.cloud, x, y);
+      if (DW.isOre(tl)) {
+        DG_put(ctx, G.ores[tl - TT.ORE].spr, x, y - 0.08);
+        if (!reduced) { ctx.globalCompositeOperation = 'lighter'; DG_glow(ctx, x + 0.5, y + 0.45, 0.5, G.ores[tl - TT.ORE].m, 0.18 + Math.sin(t * 2 + x + y) * 0.08); ctx.globalCompositeOperation = 'source-over'; }
+      } else if (tl === TT.STORM && !reduced && Math.sin(t * 3 + x * 1.7 + y) > 0.92) { ctx.globalCompositeOperation = 'lighter'; DG_glow(ctx, x + 0.5, y + 0.5, 0.8, [255, 240, 170], 0.5); ctx.globalCompositeOperation = 'source-over'; }
+    }
   }
 
   // what is in view: kind 0 open, 1 earth, 2 packed earth, 3 rock, 4 bedrock, 5 vault wall; unseen cells count as earth

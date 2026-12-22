@@ -889,6 +889,16 @@ function DG_rim(P, v) {
 }
 
 // ---- everything painted once ----
+// one cell of a cloud bank: puffs that spill over the cell so neighbours run together
+function DG_cloud(light, dark, bolt) {
+  return DG_sprite(1, 1, 0.3, x => {
+    x.fillStyle = DG_lin(x, 0, -0.2, 0, 1.1, [[0, light], [0.55, DG_mix(light, dark, 0.35)], [1, dark]]);
+    for (const [cx, cy, r] of [[0.5, 0.56, 0.56], [0.12, 0.6, 0.4], [0.88, 0.6, 0.4], [0.3, 0.26, 0.34], [0.68, 0.2, 0.38]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+    x.fillStyle = DG_css(DG_WHITE, 0.35);
+    for (const [cx, cy, r] of [[0.26, 0.16, 0.16], [0.64, 0.06, 0.18]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+    if (bolt) { x.fillStyle = 'rgba(255,227,122,0.95)'; DG_poly(x, [0.56, 0.22, 0.36, 0.56, 0.5, 0.56, 0.4, 0.86, 0.68, 0.46, 0.53, 0.46]); x.fill(); }
+  });
+}
 function DG_build() {
   const css = getComputedStyle(document.documentElement), C = {};
   const names = ['outline', 'white', 'sparkle', 'sky', 'sky-mid', 'sky-low', 'star', 'moon', 'stone', 'stone-dark', 'stone-light', 'stone-deep', 'roof', 'banner',
@@ -899,7 +909,7 @@ function DG_build() {
   for (const n of names) C[n] = DG_hex(css.getPropertyValue('--' + n));
   const x = DG_canvas(1, 1).getContext('2d');
   const ores = [];
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < DigWorld.ORE_KINDS; k++) {
     const o = { m: DG_hex(css.getPropertyValue(`--ore-${k}`)), d: DG_hex(css.getPropertyValue(`--ore-${k}d`)), l: DG_hex(css.getPropertyValue(`--ore-${k}l`)) };
     o.spr = DG_ore(k, o);
     ores.push(o);
@@ -915,6 +925,7 @@ function DG_build() {
     boulder: DG_boulder(C), chest: DG_chest(C), book: DG_book(C), star: DG_star(C), ladder: DG_ladder(C),
     cracks: [0, 1, 2].map(DG_cracks), grass: [0, 1, 2].map(v => DG_grass(C, v)),
     dust: DG_dot(C.puff), spark: DG_dot(C.sparkle), twinkle: DG_twinkle(),
+    cloud: DG_cloud([232, 226, 255], [150, 140, 214], false), storm: DG_cloud([110, 104, 150], [52, 48, 84], true),
     font: 'sans-serif', hurt: '#f00',
   };
   G.strip = DG_strip(G);

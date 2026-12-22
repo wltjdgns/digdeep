@@ -29,6 +29,7 @@ function GS_Meter({ id, label, value, max, color, text }) {
 }
 
 function GS_place(s) {
+  if (s.y < 0) return `${DigWorld.skyBand(s.y) < 0 ? '하늘' : DigWorld.SKY_NAMES[DigWorld.skyBand(s.y)]} · 높이 ${-s.y} m`;
   if (s.y < 1) return '별빛 마당';
   return `${DigWorld.LAYER_NAMES[DigWorld.layerOf(s.y)]} · 지하 ${s.y} m`;
 }
@@ -90,6 +91,9 @@ function GameScreen({ initial, onQuit }) {
       else if (e.type === 'book') toast(`오래된 설계도를 찾아 은화 ${DD_num(e.value)}`);
       else if (e.type === 'gas') toast('가스가 새어 나와 램프가 흐려졌어요', 'bad');
       else if (e.type === 'water') toast('물이 쏟아져 밀려났어요', 'bad');
+      else if (e.type === 'sky') toast(`${DigWorld.SKY_NAMES[e.n]}에 올라왔어요`);
+      else if (e.type === 'thin') toast('공기가 희박해 더 못 올라가요. 분사 배낭을 고치면 더 높이 갑니다');
+      else if (e.type === 'storm') toast('번개 구름에 감전됐어요', 'bad');
       else if (e.type === 'crush') toast('바위에 맞았어요', 'bad');
       else if (e.type === 'lost') toast(GS_BLOCK.full);
       else if (e.type === 'star' && e.first) { setDialog('ending'); save(); }
@@ -221,7 +225,7 @@ function GameScreen({ initial, onQuit }) {
   const close = () => setDialog(null);
   const quit = () => { save(); ProgressStore.flush(); onQuit && onQuit(); };
 
-  const st = DigRules.stats(s), count = DigShop.loadCount(s.load), under = s.y >= 1, door = DigRules.doorAt(s);
+  const st = DigRules.stats(s), count = DigShop.loadCount(s.load), under = s.y >= 1, away = s.y !== 0, door = DigRules.doorAt(s);
   const lowLight = s.light < st.lightMax * 0.25;
 
   return (
@@ -266,11 +270,11 @@ function GameScreen({ initial, onQuit }) {
         justifyContent: 'flex-end', gap: 6, maxHeight: 'calc(100% - 110px)',
       }}>
         {door && <DK_Action id="enter" label={`${GS_DOORS[door]} 들어가기`} count="" onClick={openDoor} />}
-        {under && <DK_Action id="scroll" label="신호탄" count={s.items.scroll} disabled={!s.items.scroll} onClick={use(DigRules.useScroll)} />}
+        {away && <DK_Action id="scroll" label="신호탄" count={s.items.scroll} disabled={!s.items.scroll} onClick={use(DigRules.useScroll)} />}
         {under && <DK_Action id="fire" label="폭약" count={s.items.fire} disabled={!s.items.fire} onClick={use(DigRules.useFire)} />}
         {under && <DK_Action id="ladder" label="사다리" count={s.items.ladder} disabled={!s.items.ladder || DigRules.tileAt(s, s.x, s.y) !== DigWorld.T.AIR} onClick={use(DigRules.placeLadder)} />}
-        {under && <DK_Action id="light" label="램프 채우기" coin={GS_PRICES.light} disabled={spending || coins < GS_PRICES.light || s.light >= st.lightMax} onClick={() => help('light')} />}
-        {under && <DK_Action id="owl" label="익룡 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
+        {away && <DK_Action id="light" label="램프 채우기" coin={GS_PRICES.light} disabled={spending || coins < GS_PRICES.light || s.light >= st.lightMax} onClick={() => help('light')} />}
+        {away && <DK_Action id="owl" label="익룡 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
       </div>
 
       {dialog === 'shop' && <DD_Shop s={s} onSell={sell} onClose={close} last={sold} />}

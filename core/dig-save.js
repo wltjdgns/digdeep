@@ -36,7 +36,9 @@
   function serialize(s) {
     const diff = new Map(s.world.diff);
     for (const b of s.boulders) if (b.fall) diff.set(b.y * W + b.x, T.BOULDER);
-    for (const [i, v] of diff) if (v === DW.original(s.world, i % W, Math.floor(i / W))) diff.delete(i);
+    // sky cells have negative indexes: they are stored apart, as a list counted from the top of the sky
+    const sky = [...diff.keys()].filter(i => i < 0).map(i => i + DW.SKY * W).sort((a, b) => a - b);
+    for (const i of [...diff.keys()]) if (i < 0 || diff.get(i) === DW.original(s.world, i % W, Math.floor(i / W))) diff.delete(i);
     const keys = [...diff.keys()].sort((a, b) => a - b);
     return {
       v: VERSION, seed: s.seed, x: s.x, y: s.y,
@@ -47,6 +49,7 @@
       lad: packList(keys.filter(i => diff.get(i) === T.LADDER)),
       bld: packList(keys.filter(i => diff.get(i) === T.BOULDER)),
       seen: packBits(i => s.seen[i] === 1),
+      sky: packList(sky), skb: s.sky, high: s.high,
     };
   }
 
@@ -79,7 +82,15 @@
       dug.push(i);
     }) && unpackBits(typeof o.seen === 'string' ? o.seen : '', i => { s.seen[i] = 1; });
     if (!ok) return null;
+    for (const n of unpackList(typeof o.sky === 'string' ? o.sky : '')) {
+      if (!(n >= 0 && n < DW.SKY * W)) continue;
+      const y = Math.floor(n / W) - DW.SKY, x = n % W, t = DW.original(s.world, x, y);
+      if (t !== T.AIR) DW.setTile(s.world, x, y, T.AIR);
+    }
+    s.sky = int(o.skb, 0, 15, 0);
+    s.high = int(o.high, 0, DW.SKY, 0);
     s.x = int(o.x, 0, W - 1, DR.HOME_X);
+    // a save made up in the sky comes back standing in the yard
     s.y = int(o.y, 0, H - 1, 0);
     if (!DR.passable(s, s.x, s.y)) { s.x = DR.HOME_X; s.y = 0; }
     DR.reveal(s);
