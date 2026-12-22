@@ -81,7 +81,7 @@ const claimDailyCoins = () => coinStatus(Coins.claimDaily());
 function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 8 }}>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>광부 시뮬레이터</h1>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>별 캐는 공룡</h1>
       <p style={{ ...MS_note, marginTop: 6 }}>램프가 꺼지기 전에 캐고 올라와요</p>
     </div>
   );
