@@ -80,6 +80,7 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
         const next = price === null ? null : DigShop.stats({ ...s.up, [key]: lv + 1 });
         return (
           <div key={key} data-upgrade={key} style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
+            <img src={DTW_icon(key)} alt="" width="44" height="44" style={{ flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, color: 'var(--ink)' }}>{DigShop.UPGRADES[key].name} <span style={{ ...DD_mute, fontWeight: 600 }}>{lv}/{DigShop.MAX_LEVEL}단계</span></div>
               <div style={DD_mute}>{next ? `다음: ${DD_EFFECT[key](next, lv + 1)}` : `최고 단계: ${DD_EFFECT[key](DigShop.stats(s.up), lv)}`}</div>
@@ -94,6 +95,7 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
         const it = DigShop.ITEMS[key], full = s.items[key] >= DigShop.MAX_ITEMS;
         return (
           <div key={key} data-item={key} style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
+            <img src={DTW_icon(key)} alt="" width="44" height="44" style={{ flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, color: 'var(--ink)' }}>{it.name} <span style={{ ...DD_mute, fontWeight: 600 }}>{s.items[key]}/{DigShop.MAX_ITEMS}개</span></div>
               <div style={DD_mute}>{DD_ITEM_NOTE[key]}</div>

@@ -181,8 +181,8 @@ function GameScreen({ initial, onQuit }) {
     if (!at) return;
     const [tx, ty] = at, dx = tx - sim.x, dy = ty - sim.y;
     if (sim.y === 0 && ty < 0) {
-      const b = DT_BUILDINGS.find(b => Math.abs(tx - b.door) <= 2);
-      if (b && !openDoor()) toast(`${GS_DOORS[b.key]} 문 앞까지 걸어가세요`);
+      const key = Object.keys(DT_DOORS).find(k => Math.abs(tx - DT_DOORS[k]) <= 2);
+      if (key && !openDoor()) toast(`${GS_DOORS[key]} 문 앞까지 걸어가세요`);
       return;
     }
     if (Math.abs(dx) + Math.abs(dy) !== 1 || dy < 0) return;
