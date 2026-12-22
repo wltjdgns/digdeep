@@ -66,7 +66,7 @@ const DD_EFFECT = {
   charm: st => `더 빠르게 떠오름, 떠오를 때 빛 소모 ${Math.round(st.levDrain * 10) / 10}/초`,
 };
 const DD_ITEM_NOTE = {
-  scroll: '땅속에서 읽으면 가방을 그대로 들고 안뜰로 돌아옵니다',
+  scroll: '땅속에서 쏘면 가방을 그대로 들고 마당으로 돌아옵니다',
   fire: '주위 3×3칸을 한 번에 부숩니다 (암반 제외)',
   ladder: '선 자리부터 위로 빈칸 6칸까지 사다리를 놓습니다',
 };
@@ -111,7 +111,7 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
 function DD_Shelter({ s, onRest, onClose, last }) {
   const st = DigRules.stats(s), fee = DigShop.restFee(s), free = fee > 0 && s.silver < fee;
   return (
-    <DD_Frame name="shelter" title="쉼터" sub="등불 기름을 채우고 다친 곳을 돌봅니다" onClose={onClose}>
+    <DD_Frame name="shelter" title="쉼터" sub="램프 연료를 채우고 다친 곳을 돌봅니다" onClose={onClose}>
       <div style={DD_row}><span>빛</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(s.light)} / {st.lightMax}</span></div>
       <div style={DD_row}><span>체력</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(s.health)} / {st.healthMax}</span></div>
       <div style={DD_row}><span>가진 은화</span><DD_Silver value={s.silver} /></div>
@@ -125,14 +125,14 @@ function DD_Shelter({ s, onRest, onClose, last }) {
 function DD_Ending({ s, coins, onClose }) {
   const min = Math.floor(s.ticks / 50 / 60);
   return (
-    <div data-dialog="ending" role="dialog" aria-modal="true" aria-label="학교의 잃어버린 별 수정" style={{
+    <div data-dialog="ending" role="dialog" aria-modal="true" aria-label="별의 심장에서 찾은 별 수정" style={{
       position: 'absolute', inset: 0, zIndex: 25, background: 'var(--hub-backdrop)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, boxSizing: 'border-box',
     }}>
       <div style={{ ...DD_card, width: 'min(400px, 100%)', padding: '20px 18px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ fontSize: 14, color: 'var(--ink-soft)' }}>바닥의 금고 · 지하 {DD_num(s.deepest)} m</div>
-        <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: 'var(--accent)' }}>학교의 잃어버린 별 수정</h2>
+        <div style={{ fontSize: 14, color: 'var(--ink-soft)' }}>별의 심장 · 지하 {DD_num(s.deepest)} m</div>
+        <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: 'var(--accent)' }}>별의 심장에서 찾은 별 수정</h2>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: 'var(--ink)' }}>
-          오래전 지하 금고에 잠긴 별 수정을 찾아냈습니다. 부엉이가 수정을 탑으로 옮기자, 오늘 밤 학교의 탑 꼭대기에 다시 별빛이 켜집니다.
+          별의 가장 깊은 곳에 잠든 별 수정을 찾아냈습니다. 익룡 친구가 수정을 마당의 등대로 옮기자, 오늘 밤 작은 별 꼭대기에 다시 별빛이 켜집니다.
         </p>
         <div style={{ ...DD_row, justifyContent: 'center', gap: 16, fontSize: 14, color: 'var(--ink-soft)' }}>
           <span>플레이 {DD_num(min)}분</span><span>번 은화 {DD_num(s.earned)}</span>

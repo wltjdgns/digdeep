@@ -8,7 +8,7 @@
   const VAULT = { top: 389, bottom: 398, left: 6, right: 17, door: [11, 12], star: [11, 397] };
   // pick level needed to break rock in each layer (layer 1+ starts with a two-row band of that rock)
   const REQ = [0, 1, 2, 3, 4, 5, 6, 6];
-  const LAYER_NAMES = ['오래된 지하 저장고', '뿌리와 흙', '돌 지대', '수정 동굴', '옛 도서관 폐허', '빛나는 깊은 동굴', '불씨 바위', '바닥의 금고'];
+  const LAYER_NAMES = ['부드러운 겉흙', '뿌리와 흙', '돌 지대', '수정 동굴', '옛 기지 폐허', '빛나는 깊은 동굴', '불씨 바위', '별의 심장'];
   // per layer: ore chance, ore kinds [kind, weight], bedrock pocket chance per 3x3 block, boulder, water, gas, rock share top..bottom, hard share
   const GEN = [
     { ore: 0.045, kinds: [[0, 6], [1, 2]], bed: 0.03, boulder: 0.008, water: 0.006, gas: 0, rock: [0.04, 0.12], hard: 0.25 },

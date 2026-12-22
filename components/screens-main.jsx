@@ -82,7 +82,7 @@ function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 8 }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>광부 시뮬레이터</h1>
-      <p style={{ ...MS_note, marginTop: 6 }}>등불이 꺼지기 전에 캐고 올라와요</p>
+      <p style={{ ...MS_note, marginTop: 6 }}>램프가 꺼지기 전에 캐고 올라와요</p>
     </div>
   );
 }
@@ -150,7 +150,7 @@ function MS_summary(save) {
   const deepest = n(save.deepest), L = DigWorld.layerOf(deepest);
   const up = save.up && typeof save.up === 'object' ? save.up : {};
   return {
-    place: L < 0 ? '학교 안뜰' : DigWorld.LAYER_NAMES[L], deepest, silver: n(save.silver), earned: n(save.earned),
+    place: L < 0 ? '별빛 마당' : DigWorld.LAYER_NAMES[L], deepest, silver: n(save.silver), earned: n(save.earned),
     minutes: Math.floor(n(save.ticks) / 50 / 60), tools: DigShop.UPGRADE_KEYS.reduce((a, k) => a + n(up[k]), 0), ended: !!save.ended,
   };
 }
@@ -198,7 +198,7 @@ function MainScreen({ user, offline = false, store, onContinue, onNew, onLogin, 
       <div data-howto style={{ ...MS_card, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 14 }}>
         <DigHowTo height={96} />
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)', wordBreak: 'keep-all' }}>
-          옆과 아래를 파 내려가 수정을 캐고, 안뜰에서 팔아 도구를 고쳐요. 옆으로 팔 때는 땅이나 사다리를 딛고 서야 해요.
+          옆과 아래를 파 내려가 수정을 캐고, 마당에서 팔아 도구를 고쳐요. 옆으로 팔 때는 땅이나 사다리를 딛고 서야 해요.
         </p>
       </div>
 

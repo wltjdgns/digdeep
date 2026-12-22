@@ -75,17 +75,21 @@ function DC_events(m, events, now, G, reduced) {
 const DC_busy = (m, now) => !!m.rescue && now - m.rescue.t0 < DC_RESCUE_MS;
 const DC_ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
+// gear looks change three times over the six levels; eyewear goes by where the dinosaur is
+const DC_tier = l => (l <= 1 ? 0 : l <= 4 ? 1 : 2);
+let DC_lastDir = 1;
 function DC_heroPose(s, now) {
-  const a = s.act, t = now / 1000, o = { t, lantern: true, hat: 'point' };
-  o.dir = s.face === 'left' ? -1 : s.face === 'right' ? 1 : 0;
-  if (a && a.k === 'dig') {
-    const dir = a.ty > a.y0 ? 'down' : a.tx < a.x0 ? 'left' : 'right';
-    o.dir = dir === 'down' ? 0 : dir === 'left' ? -1 : 1;
-    o.dig = { u: (a.t * 0.02), dir };
-  } else if (a && a.k === 'stun') o.stun = true;
+  const a = s.act, t = now / 1000, up = s.up, o = { t, lantern: s.y !== 0 };
+  if (s.face === 'left') DC_lastDir = -1;
+  else if (s.face === 'right') DC_lastDir = 1;
+  o.dir = DC_lastDir;
+  o.wear = s.y < 0 ? 'sun' : s.y >= 1 ? 'work' : 'none';
+  o.gear = { pick: DC_tier(up.pick), lamp: DC_tier(up.lantern), bag: DC_tier(up.bag), suit: DC_tier(up.cloak), pack: DC_tier(up.charm) };
+  if (a && a.k === 'dig') o.dig = { u: a.t * 0.02, dir: a.ty > a.y0 ? 'down' : 'side' };
+  else if (a && a.k === 'stun') o.stun = true;
   else if (s.air) o.float = true;
-  else if (DigRules.tileAt(s, s.x, s.y) === DigWorld.T.LADDER) { o.dir = 2; o.walk = s.py * Math.PI * 2; }
-  else if (s.vx) { o.dir = s.vx; o.walk = s.px * Math.PI * 1.6; }
+  else if (DigRules.tileAt(s, s.x, s.y) === DigWorld.T.LADDER) o.walk = s.py * Math.PI * 2;
+  else if (s.vx) o.walk = s.px * Math.PI * 1.6;
   return o;
 }
 
@@ -93,7 +97,7 @@ function DC_drawOwl(ctx, G, X, Y, now, carry) {
   if (carry) {
     ctx.save();
     ctx.translate(X, Y + 1.12);
-    DG_person(ctx, G.C, { dir: 0, hat: 'point', float: true, t: now / 1000, noShadow: true });
+    DG_dino(ctx, G.C, { dir: 1, float: true, t: now / 1000, noShadow: true, wear: 'work' });
     ctx.restore();
   }
   ctx.save();
@@ -336,7 +340,7 @@ function DC_draw(ctx, m, s, G, L, now, o) {
   if (rescue) {
     if (ru < 0.35) {
       const u = DC_ease(ru / 0.35), oxp = rescue.fx + 0.5, top = cy - 1.2, oy1 = rescue.fy - 0.1;
-      ctx.save(); ctx.translate(oxp, rescue.fy + 1); DG_person(ctx, C, { dir: 0, hat: 'point', stun: true, t }); ctx.restore();
+      ctx.save(); ctx.translate(oxp, rescue.fy + 1); DG_dino(ctx, C, { dir: 1, stun: true, t, wear: 'work' }); ctx.restore();
       DC_drawOwl(ctx, G, oxp, top + (oy1 - top) * u, now, false);
     } else if (ru < 0.62) {
       const u = (ru - 0.35) / 0.27;
@@ -349,7 +353,7 @@ function DC_draw(ctx, m, s, G, L, now, o) {
     const pose = DC_heroPose(s, now);
     ctx.save();
     ctx.translate(sx + 0.5, sy + 1);
-    DG_person(ctx, C, pose);
+    DG_dino(ctx, C, pose);
     ctx.restore();
     if (pose.float && !reduced && Math.random() < 0.4 && m.parts.length < DC_MAX_PARTS) DC_burst(m, sx + 0.3 + Math.random() * 0.4, sy + 0.95, [C.sparkle, C['trim-4']], 1, 0.8, now, 'spark');
   }
@@ -586,14 +590,17 @@ function DC_Still({ height, cols, rows, at, setup, label, attrs }) {
     const s = DigRules.create(7);
     setup(s);
     const L = { ts, k: ts / 16, W: canvas.width, H: canvas.height, vw: cols, vh: rows };
-    DC_draw(canvas.getContext('2d'), DC_model(), s, G, L, 0, { reduced: true, cam: at, still: true });
+    const paint = () => DC_draw(canvas.getContext('2d'), DC_model(), s, G, L, 0, { reduced: true, cam: at, still: true });
+    paint();
+    window.addEventListener('dn-sprite', paint);
+    return () => window.removeEventListener('dn-sprite', paint);
   }, [height]);
   return <canvas ref={ref} {...attrs} aria-label={label} aria-hidden={label ? undefined : 'true'} style={{ display: 'block', flexShrink: 0, maxWidth: '100%', borderRadius: 8 }} />;
 }
 
 // The courtyard for the main screen.
 function DigPreview({ height = 120 }) {
-  return <DC_Still height={height} cols={24} rows={8.6} at={[0, -5.2]} label="학교 안뜰" attrs={{ 'data-preview': '' }} setup={s => { s.face = 'right'; }} />;
+  return <DC_Still height={height} cols={24} rows={8.6} at={[0, -5.2]} label="별빛 마당" attrs={{ 'data-preview': '' }} setup={s => { s.face = 'right'; }} />;
 }
 
 // the how-to picture: standing on dug ground, digging sideways toward a crystal, a ladder behind

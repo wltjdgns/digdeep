@@ -518,6 +518,145 @@ function DG_person(ctx, C, o) {
   ctx.restore();
 }
 
+// ---- the hero: a small green dinosaur with a jet pack, drawn as SVG pictures (one per pose, eyewear and gear), feet at the origin ----
+// o: dir -1 | 1 · walk: phase in radians or null · dig: { u, dir } or null · float · stun · wear 'none' | 'work' | 'sun' ·
+//    gear: { pick, lamp, bag, suit, pack } each 0..2 · lantern: the headlamp beam is on
+const DN_OUT = '#1f3a26', DN_G = '#7ccf5a', DN_GD = '#4fa544', DN_GL = '#a9e878', DN_BEL = '#fff4d6', DN_HORN = '#fff1cf', DN_SP = '#3f9a52';
+const DN_S = `stroke="${DN_OUT}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"`;
+const DN_HEAD = 'M196,318 C176,250 214,178 300,168 C352,162 392,186 408,214 C452,214 486,246 488,286 C490,326 462,350 418,352 C390,372 340,382 290,378 C236,374 206,352 196,318Z';
+const DN_BODY = 'M214,392 C190,440 196,520 250,546 C300,566 356,548 368,500 C378,456 360,402 330,380 C296,368 240,366 214,392Z';
+const DN_K = 0.00205, DN_FX = 290, DN_FY = 582;
+const DN_NO_GEAR = { pick: 0, lamp: 0, bag: 0, suit: 0, pack: 0 };
+// f: { pose 'idle' | 'walk' | 'dig' | 'fly', k frame, down, wear, gear }
+function DN_svg(f) {
+  const S = DN_S, OUT = DN_OUT, g = f.gear, fly = f.pose === 'fly', dig = f.pose === 'dig';
+  const spike = (x, y, r, sc = 1) => `<path transform="translate(${x},${y}) rotate(${r}) scale(${sc})" d="M-22,8 Q0,-44 22,8Z" fill="${DN_SP}" ${S}/>`;
+  const toe = (x, y) => `<path d="M${x},${y} q6,-12 12,0 q6,-12 12,0 q6,-12 12,0" fill="${DN_HORN}" ${S}/>`;
+  const ph = f.pose === 'walk' ? (f.k / 6) * Math.PI * 2 : 0, sw = f.pose === 'walk' ? Math.sin(ph) : 0;
+  const bob = f.pose === 'walk' ? -Math.abs(Math.cos(ph)) * 8 : 0;
+  const leg = (d, fill, tx, dx, dy) => `<g transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})"><path d="${d}" fill="${fill}" ${S}/>${toe(tx, 576)}</g>`;
+  const legs = fly
+    ? `<path d="M236,520 q-18,44 6,62 q30,6 40,-18 q4,-30 -8,-44z" fill="${DN_GD}" ${S}/><path d="M308,524 q-10,44 16,58 q30,2 38,-22 q0,-30 -14,-42z" fill="${DN_G}" ${S}/>`
+    : leg('M226,516 q-22,40 -6,58 h66 q10,-34 -8,-58z', DN_GD, 226, -sw * 26, -Math.max(0, sw) * 14) + leg('M300,520 q-14,40 2,56 h70 q8,-36 -14,-58z', DN_G, 312, sw * 26, -Math.max(0, -sw) * 14);
+  const nozzle = [[176], [153, 187], [147, 185]][g.pack], fl = f.k % 2 ? 76 : 100;
+  const flames = fly ? nozzle.map(x => `<polygon points="${x - 20},536 ${x + 20},536 ${x},${536 + fl}" fill="url(#flame)"/><circle cx="${x}" cy="552" r="44" fill="url(#glowY)"/>`).join('') : '';
+  const pk = [['#b9793f', '#aab3bf'], ['#b9793f', '#eef3fb'], ['#f6c343', '#7ef0ff']][g.pick];
+  // the swing turns the arm and the pick about the shoulder
+  const ang = dig ? [-46, -30, 6, 26][f.k % 4] + (f.down ? 58 : 0) : 0;
+  const pick = dig ? `<g transform="rotate(52 410 410)">${g.pick === 2 ? '<circle cx="412" cy="236" r="70" fill="url(#glowC)"/>' : ''}<path d="M410,420 L410,250" stroke="${OUT}" stroke-width="24" stroke-linecap="round"/><path d="M410,420 L410,250" stroke="${pk[0]}" stroke-width="10" stroke-linecap="round"/>${g.pick === 1 ? '<path d="M410,392 L410,352" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>' : ''}<path d="M340,262 Q410,196 484,262 Q410,232 340,262Z" fill="${pk[1]}" ${S}/></g>` : '';
+  const armD = dig ? 'M330,430 q44,-20 76,-36 q18,6 12,24 q-34,26 -78,44z' : fly ? 'M334,428 q46,-30 82,-34 q16,8 8,24 q-38,20 -80,44z' : 'M330,430 q34,8 50,38 q-2,18 -20,16 q-26,-14 -44,-26z';
+  const arm = `<g transform="rotate(${dig ? ang : (sw * -14).toFixed(1)} 335 440)">${pick}<path d="${armD}" fill="${g.suit === 2 ? '#eef3fb' : g.suit === 1 ? '#ff9a3d' : DN_G}" ${S}/></g>`;
+  const eye = `<ellipse cx="356" cy="264" rx="30" ry="36" fill="#fff" ${S}/><ellipse cx="364" cy="270" rx="17" ry="22" fill="#1b1b22"/><circle cx="357" cy="259" r="7" fill="#fff"/><circle cx="371" cy="279" r="3.5" fill="#fff"/><path d="M322,226 q30,-18 62,-4" fill="none" ${S}/>`;
+  const eyewear = f.wear === 'work'
+    ? `<path d="M196,262 Q250,236 300,246" fill="none" stroke="${OUT}" stroke-width="26" stroke-linecap="round"/><path d="M196,262 Q250,236 300,246" fill="none" stroke="#4b5563" stroke-width="12" stroke-linecap="round"/>
+       <rect x="296" y="216" width="124" height="96" rx="40" fill="#ff9a3d" ${S}/><rect x="312" y="232" width="92" height="64" rx="26" fill="#d9f6ff" stroke="${OUT}" stroke-width="5"/>
+       <ellipse cx="364" cy="268" rx="15" ry="19" fill="#1b1b22"/><circle cx="358" cy="259" r="6" fill="#fff"/><path d="M324,250 q10,-10 26,-8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>`
+    : f.wear === 'sun'
+      ? `<path d="M200,256 L300,240" stroke="${OUT}" stroke-width="13" stroke-linecap="round"/>
+         <path d="M292,226 h130 q10,2 8,16 q-8,58 -62,60 q-62,2 -78,-58 q-4,-16 2,-18z" fill="#16181f" ${S}/><path d="M316,242 h28 l-22,34z M370,240 h18 l-20,36z" fill="#fff" opacity=".3"/>`
+      : eye;
+  const pack = [
+    `<rect x="146" y="384" width="60" height="132" rx="26" fill="#cfd8e3" ${S}/><rect x="146" y="384" width="60" height="34" rx="16" fill="#ef5b52" ${S}/><path d="M156,516 h40 l-8,22 h-24z" fill="#4b5563" ${S}/>`,
+    `<path d="M140,470 l-44,46 h44z" fill="#3b82f6" ${S}/><rect x="130" y="368" width="78" height="154" rx="32" fill="#dfe7f1" ${S}/><rect x="130" y="368" width="78" height="38" rx="19" fill="#3b82f6" ${S}/><rect x="130" y="446" width="78" height="16" fill="#3b82f6" ${S}/><path d="M140,522 h26 l-6,22 h-14z M174,522 h26 l-6,22 h-14z" fill="#4b5563" ${S}/>`,
+    `<path d="M140,424 Q60,410 30,346 Q96,356 142,384Z" fill="#f6c343" ${S}/><path d="M138,486 Q78,500 52,548 Q104,540 140,520Z" fill="#f6c343" ${S}/><rect x="122" y="356" width="88" height="170" rx="36" fill="#fff7e0" ${S}/><rect x="122" y="356" width="88" height="40" rx="20" fill="#f6c343" ${S}/><circle cx="166" cy="448" r="40" fill="url(#glowC)"/><circle cx="166" cy="448" r="17" fill="#7ef0ff" ${S}/><path d="M132,526 h30 l-6,24 h-18z M170,526 h30 l-6,24 h-18z" fill="#4b5563" ${S}/>`,
+  ][g.pack];
+  const suit = [
+    '',
+    `<g clip-path="url(#cb)"><path d="M180,370 h210 v66 q-100,44 -210,6z" fill="#ff9a3d"/><path d="M180,430 q110,40 210,0 v14 q-100,40 -210,0z" fill="#ffe08a"/></g><path d="${DN_BODY}" fill="none" ${S}/>`,
+    `<g clip-path="url(#cb)"><rect x="180" y="360" width="220" height="220" fill="#eef3fb"/><path d="M180,476 q100,50 220,6 v110 h-220z" fill="#4f7bd9"/><path d="M180,468 q100,50 220,6" fill="none" stroke="#f6c343" stroke-width="8"/></g><circle cx="318" cy="430" r="34" fill="url(#glowC)"/><circle cx="318" cy="430" r="13" fill="#7ef0ff" stroke="${OUT}" stroke-width="5"/><path d="${DN_BODY}" fill="none" ${S}/>`,
+  ][g.suit];
+  // a headlamp: a housing strapped to the forehead with a lens facing forward (the beam is painted by DG_dino)
+  const lamp = (y, cas, lens) => `<rect x="384" y="${y + 14}" width="26" height="14" rx="4" fill="#4b5563" ${S}/>
+    <g transform="rotate(4 400 ${y})"><rect x="372" y="${y - 22}" width="50" height="44" rx="10" fill="${cas}" ${S}/><rect x="380" y="${y - 22}" width="10" height="44" fill="#000" opacity=".18"/>
+    <ellipse cx="424" cy="${y}" rx="11" ry="23" fill="${lens}" ${S}/><ellipse cx="426" cy="${y - 6}" rx="4" ry="9" fill="#fff"/></g>`;
+  const horns = `<path d="M250,196 Q236,150 262,122 Q292,150 292,184Z" fill="${DN_HORN}" ${S}/><path d="M318,180 Q318,134 350,116 Q368,152 360,184Z" fill="${DN_HORN}" ${S}/>`;
+  const dome = (c, brim, lens, cas) => `<g clip-path="url(#ch)"><path d="M170,268 Q300,214 430,232 V140 H170Z" fill="${c}"/></g><path d="${DN_HEAD}" fill="none" ${S}/><path d="M192,270 Q300,214 428,234" fill="none" stroke="${OUT}" stroke-width="26" stroke-linecap="round"/><path d="M192,270 Q300,214 428,234" fill="none" stroke="${brim}" stroke-width="11" stroke-linecap="round"/>${horns}${lamp(206, cas, lens)}`;
+  const hat = [
+    `<path d="M204,250 Q300,204 410,220" fill="none" stroke="${OUT}" stroke-width="22" stroke-linecap="round"/><path d="M204,250 Q300,204 410,220" fill="none" stroke="#8a5a34" stroke-width="9" stroke-linecap="round"/>${lamp(212, '#6b7280', '#fff3b0')}`,
+    dome('#ffd23f', '#f2a900', '#fff3b0', '#374151'),
+    dome('#f4f8ff', '#4f7bd9', '#c9fbff', '#f6c343'),
+  ][g.lamp];
+  const bag = [
+    `<rect x="238" y="452" width="46" height="42" rx="13" fill="#a86b3c" ${S}/><path d="M238,466 h46" ${S}/>`,
+    `<rect x="226" y="446" width="66" height="58" rx="15" fill="#a86b3c" ${S}/><path d="M226,466 q33,18 66,0" fill="#8a5330" ${S}/><rect x="252" y="470" width="14" height="14" rx="3" fill="#f6c343" stroke="${OUT}" stroke-width="4"/>`,
+    `<polygon points="236,444 250,414 266,444" fill="#7ef0ff" ${S}/><polygon points="262,444 278,420 292,444" fill="#ffe37a" ${S}/><rect x="214" y="440" width="88" height="70" rx="18" fill="#7a4fb5" ${S}/><path d="M214,464 q44,22 88,0" fill="#5d3a92" ${S}/><rect x="250" y="470" width="16" height="16" rx="4" fill="#f6c343" stroke="${OUT}" stroke-width="4"/>`,
+  ][g.bag];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="432" viewBox="0 0 600 720"><defs>
+  <clipPath id="ch"><path d="${DN_HEAD}"/></clipPath><clipPath id="cb"><path d="${DN_BODY}"/></clipPath>
+  <radialGradient id="glowY" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowC" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e6ffff" stop-opacity=".95"/><stop offset="1" stop-color="#5fe3ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient>
+  </defs><g transform="${fly ? 'rotate(-9 290 520)' : ''}">
+  ${flames}
+  <g transform="translate(0,${bob.toFixed(1)})">
+  <g transform="rotate(${(sw * 5).toFixed(1)} 232 440)"><path d="M232,470 C150,500 96,470 74,420 C66,400 84,392 96,406 C130,444 180,440 236,420Z" fill="${DN_GD}" ${S}/>${spike(112, 418, -50, 0.8)}${spike(164, 436, -20, 0.9)}</g>
+  ${pack}</g>
+  ${legs}
+  <g transform="translate(0,${bob.toFixed(1)})">
+  <path d="${DN_BODY}" fill="${DN_G}"/><g clip-path="url(#cb)"><path d="M300,400 C356,410 372,480 344,548 L260,560 C250,500 250,430 300,400Z" fill="${DN_BEL}"/><path d="M196,470 q60,90 180,60 v60 h-200z" fill="#000" opacity=".1"/></g><path d="${DN_BODY}" fill="none" ${S}/>
+  ${suit}
+  <path d="M206,424 q70,30 150,6" fill="none" stroke="${OUT}" stroke-width="18" stroke-linecap="round"/><path d="M206,424 q70,30 150,6" fill="none" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/>
+  ${bag}${arm}
+  ${spike(232, 214, -34, 1.1)}${spike(198, 268, -62, 1)}${spike(192, 330, -84, 0.85)}
+  ${horns}
+  <path d="${DN_HEAD}" fill="${DN_G}"/><g clip-path="url(#ch)"><path d="M300,330 q100,10 200,-30 v100 h-320 z" fill="${DN_GL}"/><path d="M180,300 q60,90 200,80 v40 h-220z" fill="#000" opacity=".1"/><ellipse cx="290" cy="200" rx="60" ry="22" fill="#fff" opacity=".28" transform="rotate(-10 290 200)"/></g><path d="${DN_HEAD}" fill="none" ${S}/>
+  <path d="M440,236 Q452,204 470,196 Q478,222 468,244Z" fill="${DN_HORN}" ${S}/>
+  <ellipse cx="462" cy="270" rx="6" ry="8" fill="${OUT}"/>
+  <path d="M470,320 Q420,340 350,334" fill="none" ${S}/><path d="M350,334 q-8,-8 -4,-16" fill="none" ${S}/>
+  ${fly ? `<path d="M392,336 q30,2 56,-10 q-14,34 -56,10z" fill="#a8323a" ${S}/>` : ''}
+  <ellipse cx="318" cy="322" rx="22" ry="13" fill="#ff8f8a" opacity=".65"/>
+  ${hat}${eyewear}
+  </g></g></svg>`;
+}
+const DN_cache = new Map();
+let DN_last = null;
+function DN_sprite(f) {
+  const g = f.gear, key = `${f.pose}${f.k}${f.down ? 'd' : ''}${f.wear}${g.pick}${g.lamp}${g.bag}${g.suit}${g.pack}`;
+  let e = DN_cache.get(key);
+  if (!e) {
+    e = { img: new Image(), ok: false };
+    // a picture that arrives late repaints the still views (the main screen and the how-to)
+    e.img.onload = () => { e.ok = true; window.dispatchEvent(new Event('dn-sprite')); };
+    e.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DN_svg(f));
+    DN_cache.set(key, e);
+  }
+  return e;
+}
+function DG_dino(ctx, C, o) {
+  const t = o.t || 0, d = o.dir === -1 ? -1 : 1, gear = o.gear || DN_NO_GEAR, wear = o.wear || 'none';
+  const two = Math.PI * 2;
+  const f = o.dig ? { pose: 'dig', k: Math.floor(((o.dig.u * 2.6) % 1) * 4), down: o.dig.dir === 'down' }
+    : o.float ? { pose: 'fly', k: Math.floor(t * 14) % 2 }
+      : o.walk !== undefined && o.walk !== null ? { pose: 'walk', k: Math.floor((((o.walk % two) + two) % two) / two * 6) % 6 }
+        : { pose: 'idle', k: 0 };
+  f.wear = wear;
+  f.gear = gear;
+  const e = DN_sprite(f), use = e.ok ? e : DN_last;
+  if (e.ok) DN_last = e;
+  ctx.save();
+  if (!o.float && !o.noShadow) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0, 0, 0.26, 0.045, 0, 0, 7); ctx.fill(); }
+  ctx.scale(d, 1);
+  if (o.stun) ctx.scale(1.06, 0.9);
+  ctx.translate(0, o.float ? Math.sin(t * 5) * 0.015 - 0.02 : f.pose === 'idle' ? Math.sin(t * 2.2) * 0.006 : 0);
+  if (use) ctx.drawImage(use.img, -DN_FX * DN_K, -DN_FY * DN_K, 600 * DN_K, 720 * DN_K);
+  if (o.lantern) {
+    // the headlamp's beam, forward from the lens
+    const lx = (428 - DN_FX) * DN_K, ly = (208 - DN_FY) * DN_K + (o.float ? -0.03 : 0), len = 1.5;
+    const g = ctx.createLinearGradient(lx, 0, lx + len, 0), c = gear.lamp === 2 ? [184, 251, 255] : C.lantern;
+    g.addColorStop(0, DG_css(c, 0.5)); g.addColorStop(1, DG_css(c, 0));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(lx, ly - 0.035); ctx.lineTo(lx + len, ly - 0.42); ctx.lineTo(lx + len, ly + 0.5); ctx.lineTo(lx, ly + 0.04); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (o.stun) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) { const an = t * 6 + k * 2.09; DG_glow(ctx, Math.cos(an) * 0.22, -1.02 + Math.sin(an) * 0.04, 0.06, C.sparkle, 0.9); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+
 function DG_owl(ctx, C, t) {
   ctx.save();
   const flap = Math.sin(t * 14);
@@ -534,8 +673,8 @@ function DG_owl(ctx, C, t) {
   g.addColorStop(1, DG_css(DG_mix(C.owl, DG_BLACK, 0.3)));
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.ellipse(0, 0, 0.2, 0.26, 0, 0, 7); ctx.fill();
-  DG_poly(ctx, [-0.17, -0.2, -0.13, -0.34, -0.05, -0.23]); ctx.fill();
-  DG_poly(ctx, [0.17, -0.2, 0.13, -0.34, 0.05, -0.23]); ctx.fill();
+  // the friend who carries the dinosaur home is a little pterosaur: a head crest and a long beak
+  DG_poly(ctx, [-0.06, -0.22, 0.06, -0.22, 0.2, -0.44, 0.02, -0.3]); ctx.fill();
   ctx.fillStyle = DG_css(C['owl-light']);
   ctx.beginPath(); ctx.ellipse(0, 0.08, 0.13, 0.15, 0, 0, 7); ctx.fill();
   for (const k of [-1, 1]) {
@@ -545,7 +684,7 @@ function DG_owl(ctx, C, t) {
     ctx.beginPath(); ctx.arc(k * 0.07, -0.095, 0.032, 0, 7); ctx.fill();
   }
   ctx.fillStyle = DG_css(C.gold);
-  DG_poly(ctx, [-0.03, -0.05, 0.03, -0.05, 0, 0.01]); ctx.fill();
+  DG_poly(ctx, [-0.045, -0.05, 0.045, -0.05, 0, 0.2]); ctx.fill();
   ctx.restore();
 }
 

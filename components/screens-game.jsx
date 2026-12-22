@@ -5,7 +5,7 @@ const GS_HUD_MS = 120;
 const GS_PRICES = { owl: CoinRules.price('digdeep', 'owl'), light: CoinRules.price('digdeep', 'light') };
 const GS_DOORS = { shop: '수정 상점', workshop: '도구 공방', shelter: '쉼터' };
 const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
-const GS_RESCUE = { light: '등불이 꺼져 부엉이가 안뜰로 데려왔어요', health: '많이 다쳐서 부엉이가 안뜰로 데려왔어요', owl: '부엉이가 안뜰로 데려다주었어요', scroll: '두루마리를 읽고 안뜰로 돌아왔어요' };
+const GS_RESCUE = { light: '램프가 꺼져 익룡 친구가 마당으로 데려왔어요', health: '많이 다쳐서 익룡 친구가 마당으로 데려왔어요', owl: '익룡 친구가 마당으로 데려다주었어요', scroll: '신호탄을 쏘고 마당으로 돌아왔어요' };
 
 const GS_button = {
   minHeight: 44, minWidth: 44, padding: '0 14px', borderRadius: 12, border: '1px solid var(--hairline)', background: 'var(--paper-warm)',
@@ -29,7 +29,7 @@ function GS_Meter({ id, label, value, max, color, text }) {
 }
 
 function GS_place(s) {
-  if (s.y < 1) return '학교 안뜰';
+  if (s.y < 1) return '별빛 마당';
   return `${DigWorld.LAYER_NAMES[DigWorld.layerOf(s.y)]} · 지하 ${s.y} m`;
 }
 
@@ -87,8 +87,8 @@ function GameScreen({ initial, onQuit }) {
         if (!e.keep) toast('쉼터에서 빛과 체력을 채우고 가요');
       } else if (GS_BLOCK[e.type]) toast(GS_BLOCK[e.type]);
       else if (e.type === 'chest') toast(`오래된 상자에서 은화 ${DD_num(e.value)}`);
-      else if (e.type === 'book') toast(`잃어버린 마법책을 찾아 은화 ${DD_num(e.value)}`);
-      else if (e.type === 'gas') toast('가스가 새어 나와 등불이 흐려졌어요', 'bad');
+      else if (e.type === 'book') toast(`오래된 설계도를 찾아 은화 ${DD_num(e.value)}`);
+      else if (e.type === 'gas') toast('가스가 새어 나와 램프가 흐려졌어요', 'bad');
       else if (e.type === 'water') toast('물이 쏟아져 밀려났어요', 'bad');
       else if (e.type === 'crush') toast('바위에 맞았어요', 'bad');
       else if (e.type === 'lost') toast(GS_BLOCK.full);
@@ -197,7 +197,7 @@ function GameScreen({ initial, onQuit }) {
       const sim = simRef.current;
       const done = mountedRef.current && (item === 'owl' ? DigRules.callOwl(sim) : DigRules.refillLight(sim));
       if (!done) Coins.earn(price, 'digdeep-refund');
-      else if (item === 'light') toast('등불을 가득 채웠어요');
+      else if (item === 'light') toast('램프를 가득 채웠어요');
     } finally {
       spendingRef.current = false;
       if (mountedRef.current) setSpending(false);
@@ -266,11 +266,11 @@ function GameScreen({ initial, onQuit }) {
         justifyContent: 'flex-end', gap: 6, maxHeight: 'calc(100% - 110px)',
       }}>
         {door && <DK_Action id="enter" label={`${GS_DOORS[door]} 들어가기`} count="" onClick={openDoor} />}
-        {under && <DK_Action id="scroll" label="두루마리" count={s.items.scroll} disabled={!s.items.scroll} onClick={use(DigRules.useScroll)} />}
-        {under && <DK_Action id="fire" label="폭죽 주문" count={s.items.fire} disabled={!s.items.fire} onClick={use(DigRules.useFire)} />}
+        {under && <DK_Action id="scroll" label="신호탄" count={s.items.scroll} disabled={!s.items.scroll} onClick={use(DigRules.useScroll)} />}
+        {under && <DK_Action id="fire" label="폭약" count={s.items.fire} disabled={!s.items.fire} onClick={use(DigRules.useFire)} />}
         {under && <DK_Action id="ladder" label="사다리" count={s.items.ladder} disabled={!s.items.ladder || DigRules.tileAt(s, s.x, s.y) !== DigWorld.T.AIR} onClick={use(DigRules.placeLadder)} />}
-        {under && <DK_Action id="light" label="등불 채우기" coin={GS_PRICES.light} disabled={spending || coins < GS_PRICES.light || s.light >= st.lightMax} onClick={() => help('light')} />}
-        {under && <DK_Action id="owl" label="부엉이 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
+        {under && <DK_Action id="light" label="램프 채우기" coin={GS_PRICES.light} disabled={spending || coins < GS_PRICES.light || s.light >= st.lightMax} onClick={() => help('light')} />}
+        {under && <DK_Action id="owl" label="익룡 부르기" coin={GS_PRICES.owl} disabled={spending || coins < GS_PRICES.owl} onClick={() => help('owl')} />}
       </div>
 
       {dialog === 'shop' && <DD_Shop s={s} onSell={sell} onClose={close} last={sold} />}

@@ -5,10 +5,10 @@
 
   const ORES = [
     { name: '반딧돌', value: 4 },
-    { name: '분필 수정', value: 9 },
+    { name: '분필돌', value: 9 },
     { name: '촛농 호박', value: 16 },
     { name: '이끼 옥', value: 28 },
-    { name: '잉크 마노', value: 45 },
+    { name: '먹빛 마노', value: 45 },
     { name: '달빛 석영', value: 75 },
     { name: '서리 청옥', value: 120 },
     { name: '별가루 결정', value: 190 },
@@ -19,16 +19,16 @@
   // level 0 is what the student starts with; prices[n - 1] buys level n
   const UPGRADES = {
     pick: { name: '곡괭이', prices: [60, 210, 550, 1380, 3220, 6900], dig: [1, 0.8, 0.66, 0.55, 0.47, 0.41, 0.36] },
-    lantern: { name: '등불', prices: [50, 170, 460, 1150, 2640, 5750], light: [190, 230, 280, 340, 410, 490, 580], radius: [3, 4, 4, 5, 5, 6, 6] },
+    lantern: { name: '램프', prices: [50, 170, 460, 1150, 2640, 5750], light: [190, 230, 280, 340, 410, 490, 580], radius: [3, 4, 4, 5, 5, 6, 6] },
     bag: { name: '가방', prices: [45, 150, 390, 1040, 2420, 5290], cap: [22, 26, 31, 37, 44, 52, 62] },
-    cloak: { name: '망토', prices: [50, 180, 460, 1210, 2760, 5980], health: [100, 125, 150, 180, 215, 255, 300], safe: [4, 5, 6, 7, 8, 10, 12] },
-    charm: { name: '부양 주문', prices: [50, 170, 440, 1150, 2640, 5750], drain: [2, 1.6, 1.3, 1, 0.8, 0.6, 0.45], ticks: [10, 9, 9, 8, 7, 7, 6], boost: [8, 10, 12, 15, 18, 21, 25] },
+    cloak: { name: '보호복', prices: [50, 180, 460, 1210, 2760, 5980], health: [100, 125, 150, 180, 215, 255, 300], safe: [4, 5, 6, 7, 8, 10, 12] },
+    charm: { name: '분사 배낭', prices: [50, 170, 440, 1150, 2640, 5750], drain: [2, 1.6, 1.3, 1, 0.8, 0.6, 0.45], ticks: [10, 9, 9, 8, 7, 7, 6], boost: [8, 10, 12, 15, 18, 21, 25] },
   };
   const UPGRADE_KEYS = ['pick', 'lantern', 'bag', 'cloak', 'charm'];
   const MAX_LEVEL = 6;
   const ITEMS = {
-    scroll: { name: '귀환 두루마리', price: 40 },
-    fire: { name: '폭죽 주문', price: 20 },
+    scroll: { name: '귀환 신호탄', price: 40 },
+    fire: { name: '폭약', price: 20 },
     ladder: { name: '사다리', price: 10 },
   };
   const ITEM_KEYS = ['scroll', 'fire', 'ladder'];
