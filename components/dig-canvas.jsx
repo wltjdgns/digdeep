@@ -68,6 +68,10 @@ function DC_events(m, events, now, G, reduced) {
     else if (e.type === 'crush') { m.shakeAt = now; m.hurtAt = now; DC_burst(m, cx, cy - 0.5, [C.boulder, C['boulder-dark']], n(12), 5, now); DC_burst(m, cx, cy, [C.puff], n(5), 1.2, now, 'dust'); }
     else if (e.type === 'thud') { m.shakeAt = now - 180; DC_burst(m, cx, cy + 0.5, [C.puff, C['puff-dark']], n(7), 1.4, now, 'dust'); }
     else if (e.type === 'hurt') m.hurtAt = now;
+    else if (e.type === 'bosshit') { m.pops.push({ x: e.x, y: e.y - 0.3, text: '-' + e.n, col: DG_css(e.weak ? C.gold : C.white), t0: now }); DC_burst(m, e.x, e.y, [C.sparkle, C.white], n(6), 4, now, 'spark'); }
+    else if (e.type === 'bossdown') { m.shakeAt = now; m.flashAt = now; DC_burst(m, e.x, e.y, [C.lantern, C.sparkle, C.gold], n(40), 9, now, 'spark'); DC_burst(m, e.x, e.y, [C.puff, C['puff-dark']], n(16), 2.4, now, 'dust'); }
+    else if (e.type === 'slam') { m.shakeAt = now; DC_burst(m, cx, cy + 0.5, [C.puff, C['puff-dark']], n(14), 3, now, 'dust'); }
+    else if (e.type === 'pop') DC_burst(m, e.x, e.y - 0.1, [C.sparkle, C.lantern], n(5), 3, now, 'spark');
     else if (e.type === 'fire') { m.shakeAt = now; m.flashAt = now; DC_burst(m, cx, cy, [C.lantern, C.sparkle, C.gold], n(36), 9, now, 'spark'); DC_burst(m, cx, cy, [C.puff], n(8), 2.4, now, 'dust'); }
     else if (e.type === 'rescue' && !reduced) m.rescue = { t0: now, fx: e.x, fy: e.y, keep: e.keep };
     else if (e.type === 'star') m.cheer = { t0: now, x: cx, y: cy };
@@ -80,6 +84,57 @@ const DC_ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // gear looks change three times over the six levels; eyewear goes by where the dinosaur is
 const DC_tier = l => (l <= 1 ? 0 : l <= 4 ? 1 : 2);
 let DC_lastDir = 1;
+// the boss of the room the student is in, the marks of what it is about to do, and what it has thrown
+function DC_drawBoss(ctx, C, s, now) {
+  const b = s.boss;
+  if (!b) return;
+  const B = DigRules.BOSSES[b.n], A = DigWorld.ARENAS[b.n], floor = A.bottom, size = Math.max(B.w, B.h) * 1.25, e = DTW_boss(b.n), t = now / 1000;
+  const RED = [255, 90, 90], pulse = 0.5 + 0.5 * Math.sin(t * 16);
+  ctx.save();
+  if (b.mode === 'burrow' && b.t >= 40 && b.hide) {
+    // where it will come up
+    ctx.fillStyle = DG_css(RED, 0.25 + 0.3 * pulse);
+    ctx.beginPath(); ctx.ellipse(b.x, floor - 0.04, B.w / 2 + 0.1, 0.12, 0, 0, 7); ctx.fill();
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = DG_css(C['puff-dark'], 0.8); ctx.beginPath(); ctx.arc(b.x + Math.sin(t * 30 + k * 2) * 0.4, floor - 0.1 - ((t * 3 + k / 3) % 1) * 0.5, 0.07, 0, 7); ctx.fill(); }
+  }
+  if (!b.hide && e.ok) {
+    ctx.save();
+    ctx.translate(b.x + (b.hurt ? Math.sin(now * 0.09) * 0.05 : 0), b.y + (B.fly ? Math.sin(t * 4) * 0.04 : 0));
+    if (b.mode === 'burrow') ctx.translate(0, Math.max(0, 1 - (b.t - 70) / 8) * B.h * 0.6);
+    ctx.scale(b.dir, 1);
+    if (b.weak) ctx.rotate(Math.sin(t * 9) * 0.07);
+    if (b.mode === 'charge' && b.t < 35) ctx.translate(-0.12 * pulse, 0);
+    if (b.hurt && b.hurt % 4 >= 2) ctx.globalAlpha = 0.5;
+    ctx.drawImage(e.img, -size / 2, -size, size, size);
+    ctx.restore();
+    const top = b.y - B.h - 0.25;
+    if (b.weak) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 3; k++) DG_glow(ctx, b.x + Math.cos(t * 6 + k * 2.09) * 0.4, top + Math.sin(t * 6 + k * 2.09) * 0.08, 0.09, C.sparkle, 0.95); ctx.globalCompositeOperation = 'source-over'; }
+    else if ((b.mode === 'charge' && b.t < 35) || (b.mode === 'wave' && b.t < 40)) {
+      ctx.fillStyle = DG_css(RED, 0.6 + 0.4 * pulse);
+      ctx.beginPath(); ctx.roundRect(b.x - 0.05, top - 0.4, 0.1, 0.26, 0.04); ctx.arc(b.x, top - 0.04, 0.06, 0, 7); ctx.fill();
+    }
+  }
+  for (const o of s.shots) {
+    if (o.delay > 0) {
+      // a mark where something is about to fall
+      ctx.fillStyle = DG_css(RED, 0.1 + 0.12 * pulse);
+      ctx.fillRect(o.x - 0.3, A.top + 1, 0.6, floor - A.top - 1);
+      ctx.fillStyle = DG_css(RED, 0.5 + 0.4 * pulse);
+      ctx.beginPath(); ctx.ellipse(o.x, floor - 0.04, 0.36, 0.08, 0, 0, 7); ctx.fill();
+      continue;
+    }
+    const col = o.k === 'drop' ? (b.n === 1 ? [255, 240, 150] : C.boulder) : b.n === 3 ? [126, 240, 255] : [255, 150, 70];
+    ctx.globalCompositeOperation = 'lighter';
+    DG_glow(ctx, o.x, o.y, 0.42, col, 0.8);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = DG_css(col);
+    ctx.beginPath(); ctx.arc(o.x, o.y, 0.16, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(o.x - 0.04, o.y - 0.05, 0.06, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function DC_heroPose(s, now) {
   const a = s.act, t = now / 1000, up = s.up, o = { t, lantern: s.y !== 0 };
   if (s.face === 'left') DC_lastDir = -1;
@@ -375,9 +430,12 @@ function DC_draw(ctx, m, s, G, L, now, o) {
       if (u < 1) DC_drawOwl(ctx, G, s.x + 0.5, top + (hy - top) * u, now, true);
     }
   } else if (!o.noHero) {
+    DC_drawBoss(ctx, C, s, now);
     const pose = DC_heroPose(s, now);
     ctx.save();
     ctx.translate(sx + 0.5, sy + 1);
+    // blinking for the moment of safety after a hit
+    if (s.inv > 0 && Math.floor(now / 70) % 2) ctx.globalAlpha = 0.45;
     DG_dino(ctx, C, pose);
     ctx.restore();
     if (pose.float && !reduced && Math.random() < 0.4 && m.parts.length < DC_MAX_PARTS) DC_burst(m, sx + 0.3 + Math.random() * 0.4, sy + 0.95, [C.sparkle, C['trim-4']], 1, 0.8, now, 'spark');
@@ -436,6 +494,8 @@ function DC_draw(ctx, m, s, G, L, now, o) {
 
   // darkness, cut open by the lantern; crystals keep a faint glimmer of their own
   let R = DC_lightRadius(s);
+  // a boss fight lights the whole room
+  if (s.boss) R = Math.max(R, 9);
   if (!reduced) R *= 1 + Math.sin(t * 13) * 0.012 + Math.sin(t * 7.3) * 0.01;
   const lx = focusX + 0.5, ly = focusY + 0.45;
   if (y1 >= 1) {

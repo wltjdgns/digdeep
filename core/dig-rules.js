@@ -22,6 +22,23 @@
   const HOME_X = 14;
   const DOORS = { shop: 3, workshop: 9, shelter: 20 };
   const MAX_EVENTS = 200;
+  // Sixteen quests in four scenarios, one at a time and in order; the last quest of each scenario is its boss.
+  // depth: reach n metres · ore: dig n of a kind (counted from the start of the save) · up: a tool at level n · boss: beat boss n
+  const QUESTS = [
+    { k: 'depth', n: 20, pay: 30 }, { k: 'ore', kind: 0, n: 12, pay: 60 }, { k: 'up', key: 'pick', n: 2, pay: 80 }, { k: 'ore', kind: 10, n: 5, pay: 120 }, { k: 'boss', n: 0, pay: 300 },
+    { k: 'depth', n: 200, pay: 200 }, { k: 'ore', kind: 5, n: 10, pay: 350 }, { k: 'up', key: 'lantern', n: 4, pay: 400 }, { k: 'ore', kind: 11, n: 6, pay: 500 }, { k: 'boss', n: 1, pay: 1200 },
+    { k: 'depth', n: 340, pay: 800 }, { k: 'ore', kind: 8, n: 10, pay: 1200 }, { k: 'up', key: 'cloak', n: 5, pay: 1400 }, { k: 'ore', kind: 13, n: 4, pay: 1800 }, { k: 'boss', n: 2, pay: 3000 },
+    { k: 'boss', n: 3, pay: 0 },
+  ];
+  // Bosses live in the boss rooms. hit: damage on touch · shot: damage of what it throws · w, h: body in tiles · v: speed per tick ·
+  // moves: what it does, over and over (see updateBoss)
+  const BOSSES = [
+    { hp: 1200, hit: 15, shot: 12, w: 1.6, h: 1.3, v: 0.045, moves: ['chase', 'charge', 'rest'] },
+    { hp: 2200, hit: 20, shot: 16, w: 1.6, h: 1.1, v: 0.06, fly: true, moves: ['drop', 'chase', 'land', 'spit', 'chase', 'land'] },
+    { hp: 3600, hit: 25, shot: 20, w: 1.3, h: 2, v: 0, moves: ['burrow', 'spit', 'rest', 'burrow', 'wave', 'rest'] },
+    { hp: 5000, hit: 30, shot: 24, w: 2, h: 2, v: 0.05, moves: ['spit', 'charge', 'chase', 'drop', 'wave', 'rest'] },
+  ];
+  const ARENA_X = [DW.VAULT.left + 1, DW.VAULT.right], INV = 45, FIRE_DMG = 150;
 
   const stats = s => DS.stats(s.up);
   const tileAt = (s, x, y) => DW.tile(s.world, x, y);
@@ -41,6 +58,7 @@
       thrust: false, vx: 0, face: 'right', act: null,
       light: st.lightMax, health: st.healthMax, load: Array(DW.ORE_KINDS).fill(0), silver: 0, earned: 0,
       up, items: DS.freshItems(), layers: 0, deepest: 0, ticks: 0, ended: false,
+      quest: 0, mined: Array(DW.ORE_KINDS).fill(0), beaten: 0, boss: null, shots: [], inv: 0, swing: 0, swingD: 1, lastSeal: -999,
       boulders: [], seen: new Uint8Array(W * H), sky: 0, high: 0, lastThin: -99, events: [], acc: 0, tap: null, tapT: 0, lastBlock: -99,
     };
     reveal(s);
@@ -82,6 +100,7 @@
     const t = tileAt(s, x, y);
     if (t === T.BEDROCK || t === T.WALL || !DW.inside(x, y)) return 'hard';
     if (t === T.AIR || t === T.LADDER) return 'hard';
+    if (t === T.STAR && !(s.beaten & 8)) return 'guard';
     if (boulderAt(s, x, y)) return 'hard';
     if (t === T.ROCK && s.up.pick < DW.REQ[Math.max(0, DW.layerOf(y))]) return 'pick';
     if (DW.isOre(t) && loadCount(s) >= stats(s).bagCap) return 'full';
@@ -152,7 +171,7 @@
     ev(s, { type: 'dig', x, y, t });
     if (DW.isOre(t)) {
       const kind = t - T.ORE;
-      if (loadCount(s) < stats(s).bagCap) { s.load[kind]++; ev(s, { type: 'pickup', x, y, kind, value: DS.ORES[kind].value }); }
+      if (loadCount(s) < stats(s).bagCap) { s.load[kind]++; s.mined[kind]++; ev(s, { type: 'pickup', x, y, kind, value: DS.ORES[kind].value }); }
       else ev(s, { type: 'lost', x, y, kind });
     } else if (t === T.CHEST || t === T.BOOK) {
       const value = t === T.CHEST ? DS.chestBonus(L) : DS.bookBonus(L);
@@ -263,7 +282,13 @@
       if (s.air) { s.vy = Math.max(-st.riseMax, s.vy - (GRAV + st.thrust) * k); s.thrust = k > 0; }
       else { s.air = true; s.vy = JUMP0; s.thrust = true; }
     }
-    if (down && !up && !s.air && !ladder) {
+    const strike = s.boss && !ladder ? (down && !up && reach(s, 'down') ? 'down' : left && reach(s, 'left') ? 'left' : right && reach(s, 'right') ? 'right' : null) : null;
+    if (strike) {
+      // the boss is within reach that way: swing the pick at it instead of moving
+      s.face = strike;
+      s.swingD = Math.max(6, Math.round(24 * st.dig));
+      if (++s.swing >= s.swingD) { s.swing = 0; hurtBoss(s, 6 + 3 * s.up.pick); }
+    } else if (down && !up && !s.air && !ladder) {
       s.face = 'down';
       const tx = cellX(s), ty = Math.round(s.py);
       if (!passable(s, tx, ty)) { digStep(s, tx, ty); digging = true; }
@@ -278,6 +303,7 @@
       else if (!s.air && !up) { digStep(s, cellX(s) + dx, bodyBottom(s)); digging = true; }
     }
     if (!digging) s.dig = null;
+    if (!strike) s.swing = 0;
     if (ladder && !s.thrust) {
       s.air = false;
       s.vy = up ? -WALK_V : down ? WALK_V : 0;
@@ -290,6 +316,141 @@
     const x = cellX(s), y = cellY(s);
     if (x !== s.x || y !== s.y) { const from = s.y; s.x = x; s.y = y; moved(s, from); }
     return digging;
+  }
+
+  // ---- quests ----
+  function questProgress(s) {
+    const q = QUESTS[s.quest];
+    if (!q) return null;
+    const have = q.k === 'depth' ? s.deepest : q.k === 'ore' ? s.mined[q.kind] : q.k === 'up' ? s.up[q.key] : (s.beaten >> q.n) & 1, need = q.k === 'boss' ? 1 : q.n;
+    return { have: Math.min(have, need), need };
+  }
+  function checkQuests(s) {
+    for (let p; (p = questProgress(s)) && p.have >= p.need;) {
+      const pay = QUESTS[s.quest].pay;
+      s.silver += pay;
+      s.earned += pay;
+      ev(s, { type: 'quest', n: s.quest, pay });
+      s.quest++;
+    }
+  }
+
+  // ---- bosses ----
+  // which boss room the student is inside, or -1
+  function arenaIn(s) {
+    const a = DW.arenaOf(s.y);
+    return a >= 0 && s.y > DW.ARENAS[a].top && s.y < DW.ARENAS[a].bottom && s.x > DW.VAULT.left && s.x < DW.VAULT.right ? a : -1;
+  }
+  const openGate = (s, n) => { if (n < 3) for (const x of DW.VAULT.door) DW.setTile(s.world, x, DW.ARENAS[n].bottom, T.AIR); };
+  // can the pick reach the boss that way?
+  function reach(s, dir) {
+    const b = s.boss, B = BOSSES[b.n];
+    if (b.hide) return false;
+    if (dir === 'down') return Math.abs(s.px - b.x) < B.w / 2 + HW && b.y - B.h - s.py > -0.3 && b.y - B.h - s.py < 0.8;
+    const gap = dir === 'right' ? b.x - B.w / 2 - (s.px + HW) : s.px - HW - (b.x + B.w / 2);
+    return gap < 0.75 && gap > -B.w / 2 && s.py > b.y - B.h - 0.2 && s.py - HH < b.y + 0.2;
+  }
+  function hurtBoss(s, n) {
+    const b = s.boss, B = BOSSES[b.n];
+    if (b.weak) n *= 2;
+    b.hp -= n;
+    b.hurt = 10;
+    ev(s, { type: 'bosshit', n, x: b.x, y: b.y - B.h / 2, weak: b.weak });
+    if (b.hp > 0) return;
+    s.beaten |= 1 << b.n;
+    s.boss = null;
+    s.shots = [];
+    openGate(s, b.n);
+    ev(s, { type: 'bossdown', n: b.n, x: b.x, y: b.y - B.h / 2 });
+  }
+  // the boss or its shot got the student: damage, a moment of safety, and a shove away
+  function struck(s, n, from) {
+    damage(s, n, 'boss');
+    s.inv = INV;
+    s.vy = -0.1;
+    s.air = true;
+    s.dig = null;
+    s.swing = 0;
+    const dx = s.px >= from ? 1 : -1;
+    for (let k = 0; k < 5; k++) moveX(s, dx);
+  }
+  function updateBoss(s) {
+    if (s.inv > 0) s.inv--;
+    const a = arenaIn(s);
+    if (a < 0 || (s.beaten >> a) & 1) { s.boss = null; if (s.shots.length) s.shots = []; return; }
+    const q = QUESTS[s.quest];
+    if (!q || q.k !== 'boss' || q.n !== a) {
+      // the boss sleeps until the quests before it are done
+      if (s.ticks - s.lastSeal >= 250) { s.lastSeal = s.ticks; ev(s, { type: 'sealed', n: a }); }
+      return;
+    }
+    const B = BOSSES[a], A = DW.ARENAS[a], floor = A.bottom, hover = A.top + 3.2, x0 = ARENA_X[0] + B.w / 2, x1 = ARENA_X[1] - B.w / 2;
+    const clampX = v => Math.max(x0, Math.min(x1, v));
+    if (!s.boss || s.boss.n !== a) {
+      s.shots = [];
+      s.boss = { n: a, hp: B.hp, max: B.hp, x: s.px < 12 ? x1 : x0, y: B.fly ? hover : floor, dir: s.px < 12 ? -1 : 1, i: 0, mode: B.moves[0], t: 0, hurt: 0, weak: false, hide: false };
+      // the fight lights the whole room
+      for (let y = A.top; y <= A.bottom; y++) for (let x = DW.VAULT.left; x <= DW.VAULT.right; x++) s.seen[y * W + x] = 1;
+      ev(s, { type: 'boss', n: a });
+    }
+    const b = s.boss, toward = s.px >= b.x ? 1 : -1, rage = b.hp < b.max / 2 ? 1.3 : 1;
+    const next = () => { b.i = (b.i + 1) % B.moves.length; b.mode = B.moves[b.i]; b.t = 0; b.weak = false; b.hide = false; };
+    const shoot = o => s.shots.push({ vx: 0, vy: 0, g: 0, delay: 0, done: false, ...o });
+    b.t++;
+    if (b.hurt > 0) b.hurt--;
+    if (b.mode === 'chase') {
+      b.dir = toward;
+      if (Math.abs(s.px - b.x) > 0.3) b.x += toward * B.v * rage;
+      if (b.t >= 150) next();
+    } else if (b.mode === 'rest') {
+      if (b.t >= 60) next();
+    } else if (b.mode === 'charge') {
+      // takes aim, runs until it hits the wall, then sits dazed and takes double damage
+      if (b.t === 1) { b.dir = toward; ev(s, { type: 'aim', n: a }); }
+      if (b.t >= 35 && !b.weak) {
+        b.x += b.dir * 0.2 * rage;
+        if (b.x <= x0 || b.x >= x1) { b.weak = true; b.t = 35; ev(s, { type: 'thud', x: Math.floor(b.x), y: floor - 1 }); }
+      } else if (b.weak && b.t >= 110) next();
+    } else if (b.mode === 'drop') {
+      // things fall where the student stands, a moment after a mark shows the spot
+      if (b.t % 30 === 1 && b.t < 120) shoot({ x: s.px, y: A.top + 1.3, vy: 0.13, delay: 25, k: 'drop' });
+      if (B.v && Math.abs(s.px - b.x) > 2) b.x += toward * B.v * 0.5;
+      if (b.t >= 150) next();
+    } else if (b.mode === 'spit') {
+      b.dir = toward;
+      if (b.t % 22 === 1 && b.t < 66) {
+        const n = 45, y = b.y - B.h * 0.7;
+        shoot({ x: b.x, y, vx: (s.px - b.x) / n, vy: (s.py - 0.4 - y) / n - 0.003 * n, g: 0.006, k: 'spit' });
+      }
+      if (b.t >= 100) next();
+    } else if (b.mode === 'land') {
+      // comes down to the floor and sits there for a while: the time to hit it
+      b.y += Math.max(-0.06, Math.min(0.06, floor - b.y));
+      if (b.t >= 170) next();
+    } else if (b.mode === 'burrow') {
+      // goes under, shows where it will come up, then bursts out
+      b.hide = b.t < 70;
+      if (b.t === 40) { b.x = clampX(s.px); ev(s, { type: 'aim', n: a }); }
+      if (b.t >= 85) next();
+    } else if (b.mode === 'wave') {
+      // rises and slams down: the shock hurts whoever stands on the floor
+      if (b.t < 40) b.y = floor - Math.min(1.2, b.t * 0.04);
+      else if (b.t === 40) {
+        b.y = floor;
+        ev(s, { type: 'slam', x: Math.floor(b.x), y: floor - 1 });
+        if (!s.air && s.inv <= 0) struck(s, Math.round(B.shot * 1.5), b.x);
+      } else if (b.t >= 80) next();
+    }
+    b.x = clampX(b.x);
+    if (B.fly && b.mode !== 'land') b.y += Math.max(-0.06, Math.min(0.06, hover - b.y));
+    if (!b.hide && s.inv <= 0 && Math.abs(s.px - b.x) < B.w / 2 + HW - 0.1 && s.py > b.y - B.h + 0.1 && s.py - HH < b.y - 0.05) struck(s, B.hit, b.x);
+    for (const o of s.shots) {
+      if (o.delay > 0) { o.delay--; continue; }
+      o.vy += o.g; o.x += o.vx; o.y += o.vy;
+      if (Math.abs(o.x - s.px) < 0.45 && o.y > s.py - HH - 0.2 && o.y < s.py + 0.2) { o.done = true; if (s.inv <= 0) struck(s, B.shot, o.x - o.vx); }
+      else if (o.y >= floor || o.x < ARENA_X[0] || o.x > ARENA_X[1]) { o.done = true; ev(s, { type: 'pop', x: o.x, y: Math.min(o.y, floor) }); }
+    }
+    s.shots = s.shots.filter(o => !o.done);
   }
 
   function drain(s) {
@@ -316,6 +477,8 @@
     ev(s, { type: 'rescue', x: s.x, y: s.y, keep, cause, lost });
     const from = s.y;
     place(s, HOME_X, 0);
+    s.boss = null;
+    s.shots = [];
     s.stun = 0;
     s.tapT = 0;
     moved(s, from || 1);
@@ -326,9 +489,13 @@
     updateBoulders(s);
     if (s.x !== cellX(s) || s.y !== cellY(s)) place(s, s.x, s.y);
     control(s, inp);
+    updateBoss(s);
+    checkQuests(s);
     // what the picture shows the student doing
-    const d = s.dig;
-    s.act = d ? { k: 'dig', t: d.t, d: d.d, tx: d.x, ty: d.y, x0: d.x0, y0: d.y0 } : s.stun > 0 ? { k: 'stun', t: 0, d: 1 } : null;
+    const d = s.dig, f = s.face;
+    s.act = d ? { k: 'dig', t: d.t, d: d.d, tx: d.x, ty: d.y, x0: d.x0, y0: d.y0 }
+      : s.swing > 0 ? { k: 'dig', t: s.swing, d: s.swingD, tx: s.x + (f === 'left' ? -1 : f === 'right' ? 1 : 0), ty: s.y + (f === 'down' ? 1 : 0), x0: s.x, y0: s.y }
+      : s.stun > 0 ? { k: 'stun', t: 0, d: 1 } : null;
     drain(s);
     if (s.y !== 0 && s.health <= 0) rescue(s, false, 'health');
     else if (s.y !== 0 && s.light <= 0) rescue(s, false, 'light');
@@ -364,6 +531,7 @@
     if (!underground(s) || s.items.fire < 1) return false;
     s.items = { ...s.items, fire: s.items.fire - 1 };
     ev(s, { type: 'fire', x: s.x, y: s.y });
+    if (s.boss && !s.boss.hide && Math.hypot(s.boss.x - s.px, s.boss.y - s.py) < 2.6) hurtBoss(s, FIRE_DMG);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const x = s.x + dx, y = s.y + dy, t = tileAt(s, x, y);
@@ -390,7 +558,7 @@
 
   const api = {
     TICK_MS, WALK, FALL, GLIDE, WALK_V, GRAV, VMAX, JUMP0, HW, HH, WOBBLE, BOULDER_FALL, BOULDER_DMG, STORM_DMG, GAS_SHARE, LADDER_LEN, HOME_X, DOORS, DRAIN,
-    create, step, tick, place, reveal, stats, passable, tileAt, digTicks, digBlock, rescue, tap, useScroll, callOwl, refillLight, useFire, placeLadder, doorAt, wakeAbove,
+    QUESTS, BOSSES, ARENA_X, questProgress, checkQuests, arenaIn, openGate, create, step, tick, place, reveal, stats, passable, tileAt, digTicks, digBlock, rescue, tap, useScroll, callOwl, refillLight, useFire, placeLadder, doorAt, wakeAbove,
   };
   if (node) module.exports = api;
   else root.DigRules = api;

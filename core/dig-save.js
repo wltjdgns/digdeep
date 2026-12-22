@@ -38,7 +38,11 @@
     for (const b of s.boulders) if (b.fall) diff.set(b.y * W + b.x, T.BOULDER);
     // sky cells have negative indexes: they are stored apart, as a list counted from the top of the sky
     const sky = [...diff.keys()].filter(i => i < 0).map(i => i + DW.SKY * W).sort((a, b) => a - b);
-    for (const i of [...diff.keys()]) if (i < 0 || diff.get(i) === DW.original(s.world, i % W, Math.floor(i / W))) diff.delete(i);
+    // (cells that were wall are not stored: the gates under the boss rooms come back from the beaten bosses)
+    for (const i of [...diff.keys()]) {
+      const t = i < 0 ? T.WALL : DW.original(s.world, i % W, Math.floor(i / W));
+      if (t === T.WALL || diff.get(i) === t) diff.delete(i);
+    }
     const keys = [...diff.keys()].sort((a, b) => a - b);
     return {
       v: VERSION, seed: s.seed, x: s.x, y: s.y,
@@ -50,6 +54,7 @@
       bld: packList(keys.filter(i => diff.get(i) === T.BOULDER)),
       seen: packBits(i => s.seen[i] === 1),
       sky: packList(sky), skb: s.sky, high: s.high,
+      q: s.quest, mined: s.mined.slice(), beat: s.beaten,
     };
   }
 
@@ -89,6 +94,11 @@
     }
     s.sky = int(o.skb, 0, 15, 0);
     s.high = int(o.high, 0, DW.SKY, 0);
+    s.quest = int(o.q, 0, DR.QUESTS.length, 0);
+    s.mined = s.mined.map((_, k) => int(Array.isArray(o.mined) ? o.mined[k] : 0, 0, Number.MAX_SAFE_INTEGER, 0));
+    // a save from before the bosses: the rooms it has already gone below count as cleared
+    s.beaten = typeof o.beat === 'number' ? int(o.beat, 0, 15, 0) : DW.ARENAS.reduce((m, A, n) => (n < 3 && s.deepest > A.bottom ? m | (1 << n) : m), 0);
+    for (let n = 0; n < 3; n++) if (s.beaten & (1 << n)) DR.openGate(s, n);
     s.x = int(o.x, 0, W - 1, DR.HOME_X);
     // a save made up in the sky comes back standing in the yard
     s.y = int(o.y, 0, H - 1, 0);

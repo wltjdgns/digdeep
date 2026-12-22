@@ -10,6 +10,11 @@
   const SKY_GEN = [{ p: 0.22, kinds: [[10, 1]] }, { p: 0.19, kinds: [[10, 2], [11, 3]] }, { p: 0.17, kinds: [[11, 2], [12, 3]] }, { p: 0.15, kinds: [[12, 2], [13, 3]] }];
   const isOre = t => t >= T.ORE && t < T.ORE + ORE_KINDS;
   const VAULT = { top: 389, bottom: 398, left: 6, right: 17, door: [11, 12], star: [11, 397] };
+  // Boss rooms, shaped like the vault (which is the last of them). Under each of the first three a wall runs the whole
+  // width of the world; its two gate cells under the room open when the boss falls.
+  const ARENAS = [{ top: 141, bottom: 150 }, { top: 291, bottom: 300 }, { top: 370, bottom: 379 }, { top: VAULT.top, bottom: VAULT.bottom }];
+  const arenaOf = y => ARENAS.findIndex(A => y >= A.top && y <= A.bottom);
+  const nearArena = y => ARENAS.some(A => y >= A.top - 9 && y <= A.bottom);
   // pick level needed to break rock in each layer (layer 1+ starts with a two-row band of that rock)
   const REQ = [0, 1, 2, 3, 4, 5, 6, 6];
   const LAYER_NAMES = ['부드러운 겉흙', '뿌리와 흙', '돌 지대', '수정 동굴', '옛 기지 폐허', '빛나는 깊은 동굴', '불씨 바위', '별의 심장'];
@@ -37,13 +42,17 @@
   const layerOf = y => (y < 1 ? -1 : Math.min(LAYERS - 1, Math.floor((y - 1) / LAYER_ROWS)));
   const layerTop = L => L * LAYER_ROWS + 1;
   // one column per layer never holds bedrock, so a way down always exists
-  const safeCol = (seed, L) => (L === LAYERS - 1 ? VAULT.door[0] : 2 + (hash(seed, L, 0, 99) % (W - 4)));
+  const safeCol = (seed, L) => (ARENAS.some(A => layerOf(A.top) === L) ? VAULT.door[0] : 2 + (hash(seed, L, 0, 99) % (W - 4)));
 
   function vaultTile(x, y) {
-    if (y < VAULT.top || y > VAULT.bottom || x < VAULT.left || x > VAULT.right) return -1;
-    if (x === VAULT.star[0] && y === VAULT.star[1]) return T.STAR;
-    if (y === VAULT.top) return VAULT.door.includes(x) ? T.AIR : T.WALL;
-    if (y === VAULT.bottom || x === VAULT.left || x === VAULT.right) return T.WALL;
+    const a = arenaOf(y);
+    if (a < 0) return -1;
+    const A = ARENAS[a], last = a === ARENAS.length - 1;
+    if (y === A.bottom && !last) return T.WALL;
+    if (x < VAULT.left || x > VAULT.right) return -1;
+    if (last && x === VAULT.star[0] && y === VAULT.star[1]) return T.STAR;
+    if (y === A.top) return VAULT.door.includes(x) ? T.AIR : T.WALL;
+    if (y === A.bottom || x === VAULT.left || x === VAULT.right) return T.WALL;
     return T.AIR;
   }
 
@@ -72,7 +81,7 @@
   function bedAt(seed, x, y) {
     if (x < 0 || x >= W || y < 1 || y >= H - 1) return x < 0 || x >= W || y >= H - 1;
     const L = layerOf(y), d = y - layerTop(L);
-    if (d < 3 || d > LAYER_ROWS - 3 || x === 0 || x === W - 1 || x === safeCol(seed, L) || (L === LAYERS - 1 && y >= VAULT.top - 9)) return false;
+    if (d < 3 || d > LAYER_ROWS - 3 || x === 0 || x === W - 1 || x === safeCol(seed, L) || nearArena(y)) return false;
     return pocket(seed, Math.floor(x / 3), Math.floor(y / 3)) && rnd(seed, x, y, 12) < 0.72;
   }
   // nothing valuable right next to bedrock, so no find is ever sealed in a pocket
@@ -104,7 +113,7 @@
     if (y === 0) return row;
     if (y >= H - 1) return row.fill(T.BEDROCK);
     const L = layerOf(y), d = y - layerTop(L), G = GEN[L];
-    const deep = L === LAYERS - 1 && y >= VAULT.top - 9;
+    const deep = ARENAS.some(A => y >= A.top - 3 && y <= A.bottom);
     for (let x = 0; x < W; x++) {
       const v = vaultTile(x, y);
       if (v >= 0) { row[x] = v; continue; }
@@ -145,7 +154,7 @@
   }
 
   const api = {
-    W, H, LAYER_ROWS, LAYERS, SKY, SKY_FLOOR, SKY_BAND, SKY_BANDS, SKY_NAMES, SKY_ORE, skyBand, T, ORE_KINDS, VAULT, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P,
+    W, H, LAYER_ROWS, LAYERS, SKY, SKY_FLOOR, SKY_BAND, SKY_BANDS, SKY_NAMES, SKY_ORE, skyBand, T, ORE_KINDS, VAULT, ARENAS, arenaOf, REQ, LAYER_NAMES, GEN, CHEST_P, BOOK_P,
     isOre, hash, layerOf, layerTop, safeCol, bedAt, genRow, create, row, inside, original, tile, setTile,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

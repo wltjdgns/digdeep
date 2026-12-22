@@ -120,5 +120,40 @@ function DTW_yard(px, onload) {
   ${keys.map(k => at((DOOR[k] - 2) * U + 292, GY - 14 - 160 * 0.64, 0.64, cyK(k, 1))).join('')}
 </svg>`);
 }
-Object.assign(window, { DTW_icon, DTW_yard, DTW_DOORS: DOOR });
+// ---- the four bosses, each in a 240 x 240 box, standing on its bottom edge and facing right ----
+const BOSS = [
+  // the drill mole: a digging machine on treads
+  `<rect x="28" y="196" width="170" height="40" rx="20" fill="#394066" ${S}/><g fill="#9aa3b5" ${T}><circle cx="54" cy="216" r="11"/><circle cx="94" cy="216" r="11"/><circle cx="134" cy="216" r="11"/><circle cx="172" cy="216" r="11"/></g>
+   <rect x="52" y="78" width="26" height="40" rx="6" fill="#6b7280" ${S}/><path d="M30,198 Q30,96 112,96 Q176,96 180,198Z" fill="#f2a34b" ${S}/><path d="M30,198 q4,-40 22,-62" stroke="#fff" stroke-width="9" fill="none" opacity=".4" stroke-linecap="round"/><path d="M62,198 v-70 M100,198 v-96" stroke="${OUT}" stroke-width="5" opacity=".25"/>
+   <polygon points="168,118 238,160 168,198" fill="#cfd8e3" ${S}/><path d="M178,128 l16,60 M194,138 l12,42 M210,148 l6,24" fill="none" ${T}/>
+   <rect x="100" y="120" width="60" height="30" rx="15" fill="#1b1f3a" ${S}/><ellipse cx="140" cy="135" rx="11" ry="9" fill="#ff5a5a"/><circle cx="140" cy="135" r="30" fill="url(#gp)" opacity=".7"/><path d="M96,112 l60,-8" ${S}/>`,
+  // the storm drone: hovers, throws lightning
+  `<path d="M70,116 V84 M170,116 V84" ${S}/><path d="M22,82 h96 M122,82 h96" stroke="${OUT}" stroke-width="16" stroke-linecap="round"/><path d="M22,82 h96 M122,82 h96" stroke="#9aa3b5" stroke-width="7" stroke-linecap="round"/>
+   <rect x="100" y="196" width="40" height="34" rx="8" fill="#4b5563" ${S}/><circle cx="120" cy="226" r="26" fill="url(#gc)"/>
+   <ellipse cx="120" cy="160" rx="104" ry="54" fill="#262b52" ${S}/><path d="M24,150 q30,-40 90,-42" stroke="#fff" stroke-width="9" fill="none" opacity=".3" stroke-linecap="round"/><path d="M20,172 q100,36 200,0" fill="none" stroke="#7ef0ff" stroke-width="5"/>
+   <ellipse cx="150" cy="152" rx="46" ry="24" fill="#7ef0ff" ${S}/><ellipse cx="164" cy="152" rx="14" ry="16" fill="#1b1f3a"/><circle cx="168" cy="146" r="5" fill="#fff"/><path d="M110,122 l66,10" ${S}/>
+   <polygon points="62,134 84,134 72,156 90,156 56,196 66,166 50,166" fill="#ffd23f" ${T}/>`,
+  // the magma worm: comes up through the floor
+  `<ellipse cx="120" cy="228" rx="92" ry="14" fill="#5a3a3a" ${S}/><g fill="#8a6457" ${T}><circle cx="52" cy="222" r="14"/><circle cx="186" cy="224" r="12"/><circle cx="92" cy="230" r="9"/></g>
+   <g ${S}><circle cx="124" cy="204" r="42" fill="#c8402f"/><circle cx="112" cy="156" r="40" fill="#e0572f"/><circle cx="122" cy="110" r="38" fill="#c8402f"/></g><g fill="#ffb347" opacity=".9"><ellipse cx="124" cy="204" rx="22" ry="10"/><ellipse cx="112" cy="156" rx="20" ry="9"/><ellipse cx="122" cy="110" rx="18" ry="8"/></g>
+   <path d="M84,70 Q76,10 140,8 Q200,10 196,56 L150,62 L196,84 Q170,112 120,104 Q90,98 84,70Z" fill="#e0572f" ${S}/><path d="M150,62 L196,56 M150,62 L196,84" ${S}/><polygon points="160,58 170,46 178,58" fill="#fff4d6" ${T}/><polygon points="166,70 176,84 184,74" fill="#fff4d6" ${T}/>
+   <ellipse cx="132" cy="40" rx="15" ry="17" fill="#ffe37a" ${S}/><ellipse cx="136" cy="42" rx="6" ry="10" fill="#1b1b22"/><path d="M112,22 l40,-6" ${S}/><path d="M92,36 l-22,-18 l28,4z M100,20 l-10,-22 l22,12z" fill="#ffb347" ${T}/>`,
+  // the keeper of the star: an armoured machine with the star's light in its chest
+  `<path d="M40,150 Q4,150 8,206 Q14,232 40,224 Q52,190 62,160Z" fill="#394a8a" ${S}/><path d="M200,150 Q236,150 232,206 Q226,232 200,224 Q188,190 178,160Z" fill="#394a8a" ${S}/>
+   <rect x="62" y="206" width="46" height="30" rx="10" fill="#262b52" ${S}/><rect x="132" y="206" width="46" height="30" rx="10" fill="#262b52" ${S}/>
+   <path d="M50,214 Q36,110 120,104 Q204,110 190,214Z" fill="#3a3f8f" ${S}/><path d="M56,196 q64,26 128,0" fill="none" stroke="#f6c343" stroke-width="7"/><path d="M60,150 q10,-30 34,-38" stroke="#fff" stroke-width="9" fill="none" opacity=".3" stroke-linecap="round"/>
+   <circle cx="120" cy="160" r="52" fill="url(#gy)"/><path d="M120,130 l9,20 l22,2 l-17,14 l6,22 l-20,-12 l-20,12 l6,-22 l-17,-14 l22,-2z" fill="#ffe37a" ${S}/>
+   <path d="M70,60 Q46,36 54,6 Q80,22 92,48Z M170,60 Q194,36 186,6 Q160,22 148,48Z" fill="#f6c343" ${S}/>
+   <path d="M64,108 Q54,40 120,38 Q186,40 176,108 Q150,124 120,124 Q90,124 64,108Z" fill="#262b52" ${S}/><rect x="80" y="68" width="92" height="28" rx="14" fill="#16181f" ${S}/><path d="M96,82 h64" stroke="#7ef0ff" stroke-width="9" stroke-linecap="round"/><path d="M96,82 h64" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M100,110 h40" ${T}/>`,
+];
+const bosses = [];
+function DTW_boss(n) {
+  if (!bosses[n]) {
+    const e = bosses[n] = { img: new Image(), ok: false };
+    e.img.onload = () => { e.ok = true; };
+    e.img.src = url(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 240 240">${DEFS}${BOSS[n]}</svg>`);
+  }
+  return bosses[n];
+}
+Object.assign(window, { DTW_icon, DTW_yard, DTW_boss, DTW_DOORS: DOOR });
 })();

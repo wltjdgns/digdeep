@@ -67,7 +67,7 @@ const DD_EFFECT = {
 };
 const DD_ITEM_NOTE = {
   scroll: '땅속이나 하늘에서 쏘면 가방을 그대로 들고 마당으로 돌아옵니다',
-  fire: '주위 3×3칸을 한 번에 부숩니다 (암반 제외)',
+  fire: '주위 3×3칸을 한 번에 부숩니다 (암반 제외). 가까이 있는 보스에게 큰 피해를 줍니다',
   ladder: '선 자리부터 위로 빈칸 6칸까지 사다리를 놓습니다',
 };
 
@@ -92,7 +92,7 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
         );
       })}
       {DigShop.ITEM_KEYS.map(key => {
-        const it = DigShop.ITEMS[key], full = s.items[key] >= DigShop.MAX_ITEMS;
+        const it = DigShop.ITEMS[key], full = s.items[key] >= DigShop.MAX_ITEMS, price = DigShop.itemPrice(s, key);
         return (
           <div key={key} data-item={key} style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
             <img src={DTW_icon(key)} alt="" width="44" height="44" style={{ flexShrink: 0 }} />
@@ -100,8 +100,8 @@ function DD_Workshop({ s, onBuy, onBuyItem, onClose }) {
               <div style={{ fontWeight: 700, color: 'var(--ink)' }}>{it.name} <span style={{ ...DD_mute, fontWeight: 600 }}>{s.items[key]}/{DigShop.MAX_ITEMS}개</span></div>
               <div style={DD_mute}>{DD_ITEM_NOTE[key]}</div>
             </div>
-            <button data-buy-item={key} disabled={full || s.silver < it.price} onClick={() => onBuyItem(key)} style={{ ...GS_button, minWidth: 92, flexShrink: 0, opacity: full || s.silver < it.price ? 0.5 : 1 }}>
-              {full ? '가득' : DD_num(it.price)}
+            <button data-buy-item={key} disabled={full || s.silver < price} onClick={() => onBuyItem(key)} style={{ ...GS_button, minWidth: 92, flexShrink: 0, opacity: full || s.silver < price ? 0.5 : 1 }}>
+              {full ? '가득' : DD_num(price)}
             </button>
           </div>
         );

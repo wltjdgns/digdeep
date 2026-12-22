@@ -32,12 +32,14 @@
   const UPGRADE_KEYS = ['pick', 'lantern', 'bag', 'cloak', 'charm'];
   const MAX_LEVEL = 6;
   const ITEMS = {
-    scroll: { name: '귀환 신호탄', price: 40 },
-    fire: { name: '폭약', price: 20 },
-    ladder: { name: '사다리', price: 10 },
+    scroll: { name: '귀환 신호탄', price: 120 },
+    fire: { name: '폭약', price: 90 },
+    ladder: { name: '사다리', price: 30 },
   };
   const ITEM_KEYS = ['scroll', 'fire', 'ladder'];
-  const MAX_ITEMS = 9;
+  const MAX_ITEMS = 5;
+  // consumables cost their base price in the first scenario, twice that in the second, and so on
+  const itemPrice = (s, key) => ITEMS[key].price * (1 + Math.min(3, Math.floor((s.quest || 0) / 5)));
 
   const freshUpgrades = () => ({ pick: 0, lantern: 0, bag: 0, cloak: 0, charm: 0 });
   const freshItems = () => ({ scroll: 0, fire: 0, ladder: 0 });
@@ -93,8 +95,8 @@
 
   function buyItem(s, key) {
     const it = ITEMS[key];
-    if (!it || s.items[key] >= MAX_ITEMS || s.silver < it.price) return false;
-    s.silver -= it.price;
+    if (!it || s.items[key] >= MAX_ITEMS || s.silver < itemPrice(s, key)) return false;
+    s.silver -= itemPrice(s, key);
     s.items = { ...s.items, [key]: s.items[key] + 1 };
     return true;
   }
@@ -116,7 +118,7 @@
 
   const api = {
     ORES, UPGRADES, UPGRADE_KEYS, MAX_LEVEL, ITEMS, ITEM_KEYS, MAX_ITEMS, freshUpgrades, freshItems, stats,
-    chestBonus, bookBonus, loadCount, loadValue, upgradePrice, sell, buyUpgrade, buyItem, restFee, rest, REQ: DW.REQ,
+    chestBonus, bookBonus, loadCount, loadValue, upgradePrice, itemPrice, sell, buyUpgrade, buyItem, restFee, rest, REQ: DW.REQ,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DigShop = api;

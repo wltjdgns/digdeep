@@ -4,7 +4,7 @@ const GS_TOAST_MS = 2400;
 const GS_HUD_MS = 120;
 const GS_PRICES = { owl: CoinRules.price('digdeep', 'owl'), light: CoinRules.price('digdeep', 'light') };
 const GS_DOORS = { shop: '수정 상점', workshop: '도구 공방', shelter: '쉼터' };
-const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
+const GS_BLOCK = { hard: '너무 단단해서 부술 수 없어요', pick: '더 좋은 곡괭이가 있어야 부술 수 있어요', guard: '별 지킴이를 물리쳐야 가져갈 수 있어요', full: '가방이 가득 찼어요. 올라가서 팔아요' };
 const GS_RESCUE = { light: '램프가 꺼져 익룡 친구가 마당으로 데려왔어요', health: '많이 다쳐서 익룡 친구가 마당으로 데려왔어요', owl: '익룡 친구가 마당으로 데려다주었어요', scroll: '신호탄을 쏘고 마당으로 돌아왔어요' };
 
 const GS_button = {
@@ -26,6 +26,20 @@ function GS_Meter({ id, label, value, max, color, text }) {
       <span style={{ ...GS_hudText, minWidth: 30, textAlign: 'right' }}>{text}</span>
     </div>
   );
+}
+
+const GS_BOSS = ['굴착 두더지', '폭풍 드론', '용암 벌레', '별 지킴이'];
+const GS_SCENARIO = ['시나리오 1', '시나리오 2', '시나리오 3', '최종 시나리오'];
+// the current quest in words, or null when all sixteen are done
+function GS_quest(s) {
+  const q = DigRules.QUESTS[s.quest];
+  if (!q) return null;
+  const p = DigRules.questProgress(s);
+  const text = q.k === 'depth' ? `지하 ${q.n} m까지 내려가기`
+    : q.k === 'ore' ? `${DigShop.ORES[q.kind].name} ${q.n}개 캐기${q.kind >= DigWorld.SKY_ORE ? ' (하늘의 구름 속)' : ''}`
+      : q.k === 'up' ? `${DigShop.UPGRADES[q.key].name} ${q.n}단계로 고치기`
+        : `${GS_BOSS[q.n]} 물리치기 (지하 ${DigWorld.ARENAS[q.n].top} m의 방)`;
+  return { title: `${GS_SCENARIO[Math.min(3, Math.floor(s.quest / 5))]} · 임무 ${s.quest + 1}/${DigRules.QUESTS.length}`, text, prog: q.k === 'boss' ? '' : `${p.have}/${p.need}` };
 }
 
 function GS_place(s) {
@@ -97,6 +111,14 @@ function GameScreen({ initial, onQuit }) {
       else if (e.type === 'crush') toast('바위에 맞았어요', 'bad');
       else if (e.type === 'lost') toast(GS_BLOCK.full);
       else if (e.type === 'star' && e.first) { setDialog('ending'); save(); }
+      else if (e.type === 'quest') {
+        const next = GS_quest(sim);
+        toast(`임무 ${e.n + 1} 완료${e.pay ? ` · 은화 +${DD_num(e.pay)}` : ''}`, 'coin');
+        if (next) toast(`다음 임무: ${next.text}`);
+        save();
+      } else if (e.type === 'sealed') toast(`${GS_BOSS[e.n]}: 앞의 임무를 끝내야 깨어납니다`);
+      else if (e.type === 'boss') toast(`${GS_BOSS[e.n]} 등장! 곡괭이와 폭약으로 싸우세요`, 'bad');
+      else if (e.type === 'bossdown') toast(`${GS_BOSS[e.n]} 격파! ${e.n < 3 ? '아래로 가는 문이 열렸어요' : '별 수정을 가져가세요'}`, 'coin');
     }
     for (const g of DigSave.grantsFor(sim.seed, events, CoinRules)) {
       const p = grant(g);
@@ -226,7 +248,7 @@ function GameScreen({ initial, onQuit }) {
   const quit = () => { save(); ProgressStore.flush(); onQuit && onQuit(); };
 
   const st = DigRules.stats(s), count = DigShop.loadCount(s.load), under = s.y >= 1, away = s.y !== 0, door = DigRules.doorAt(s);
-  const lowLight = s.light < st.lightMax * 0.25;
+  const lowLight = s.light < st.lightMax * 0.25, quest = GS_quest(s), boss = s.boss;
 
   return (
     <div data-game style={{ position: 'relative', height: '100%', overflow: 'hidden', background: 'var(--night)', fontFamily: 'var(--font-body)', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
@@ -249,6 +271,21 @@ function GameScreen({ initial, onQuit }) {
           <CoinPill />
           <button data-quit onClick={quit} style={{ ...GS_button, minHeight: 44, padding: '0 10px', fontSize: 14 }}>나가기</button>
         </div>
+        {boss ? (
+          <div data-hud="boss" style={{ flex: '1 1 100%', display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <span style={{ ...GS_hudText, color: 'var(--danger)' }}>{GS_BOSS[boss.n]}</span>
+            <div style={{ flex: 1, height: 10, borderRadius: 5, background: 'var(--bar-track)', overflow: 'hidden' }}>
+              <div style={{ width: `${Math.max(0, (boss.hp / boss.max) * 100)}%`, height: '100%', background: 'var(--danger)' }} />
+            </div>
+            <span style={GS_hudText}>{Math.max(0, Math.ceil(boss.hp))}</span>
+          </div>
+        ) : quest && (
+          <div data-hud="quest" style={{ flex: '1 1 100%', display: 'flex', gap: 8, minWidth: 0, ...GS_hudText, fontWeight: 600 }}>
+            <span style={{ color: 'var(--coin)', flexShrink: 0 }}>{quest.title}</span>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{quest.text}</span>
+            <span style={{ flexShrink: 0 }}>{quest.prog}</span>
+          </div>
+        )}
       </div>
 
       {toasts.length > 0 && (
